@@ -125,9 +125,9 @@ def test_bad_join_raises():
         design_from_config(cfg)
 
 
-@pytest.mark.parametrize("name,cfm,carts", [("site_blower1_design.yaml", 34326, 81),
+@pytest.mark.parametrize("name,cfm,carts", [("site_blower1_design.yaml", 52189, 124),
                                              ("site_blower1_existing.yaml", 15000, 36),
-                                             ("site_blower2_design.yaml", 51489, 122),
+                                             ("site_blower2_design.yaml", 78283, 185),
                                              ("site_blower2_existing.yaml", 22500, 54)])
 def test_examples_run_and_export(name, cfm, carts, tmp_path):
     res = design_from_config(load_config(EXAMPLES / name))
