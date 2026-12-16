@@ -29,8 +29,10 @@ python -m dustcalc examples/site_blower1_existing.yaml --json result.json
 
 ตัวอย่างไซต์ (ความยาวท่อวัดจากแบบ LAY-OUT DUCT EXHAUST ROUTE AT 3RD FLOOR PLAN):
 
-- `site_blower1_existing.yaml` / `site_blower1_design.yaml` ห้อง Sanding 30 โต๊ะ x 500 CFM ตรวจท่อเดิม / ออกแบบท่อใหม่
-- `site_blower2_existing.yaml` / `site_blower2_design.yaml` ห้อง Dry Sanding 45 โต๊ะ x 500 CFM
+- `site_blower1_existing.yaml` ห้อง Sanding ตรวจท่อเดิม (30 โต๊ะ x 500 CFM ตามแบบ)
+- `site_blower2_existing.yaml` ห้อง Dry Sanding ตรวจท่อเดิม (45 โต๊ะ x 500 CFM ตามแบบ)
+- `site_blower1_design.yaml` / `site_blower2_design.yaml` ออกแบบใหม่สำหรับโต๊ะใหม่ ช่องเจาะรู 1,200 x 250 mm
+  ลม 1.8 m/s = 1,944 m³/h ต่อโต๊ะ ท่อ ø200 ต่อโต๊ะ ø280 ต่อคู่ (รวม 58,320 / 87,480 m³/h)
   ท่อเมน 2 เส้น (X, Y) แยกกันเข้า Blower 2
 
 จำนวน hood และ CFM อ่านจากแบบ (ยังไม่ยืนยัน) ส่วนความยาวท่อและข้องอเป็นค่าสมมติ ต้องแทนด้วยข้อมูลหน้างานจริง
@@ -48,7 +50,10 @@ balance_tolerance: 0.20    # จุดที่ SP ต่ำกว่าเส�
 
 hoods:                     # จุดดูด
   - id: T1
-    cfm: 1000
+    cfm: 1000              # ลมต่อจุด: ใส่ cfm หรือ m3_h หรือ face_size_mm + face_velocity_m_s
+    # m3_h: 1944
+    # face_size_mm: [1200, 250]    # ขนาดช่องเจาะรูหน้าโต๊ะ
+    # face_velocity_m_s: 1.8       # ความเร็วลมหน้า hood -> Q = A x V
     qty: 5                 # (ไม่บังคับ) จุดที่เหมือนกันหลายจุด
     joins: M1              # เข้าท่อเมนช่วงไหน
     hood_loss_coeff: 0.5   # Fh: 0.25 ปากบาน, 0.5-1.0 ปากตรง/สี่เหลี่ยม

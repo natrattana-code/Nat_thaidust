@@ -1,31 +1,32 @@
 # ห้อง Sanding — Blower 1 (ออกแบบท่อใหม่)
 # ความยาวท่อวัดจากแบบ LAY-OUT DUCT EXHAUST ROUTE AT 3RD FLOOR PLAN (กริด 6,000 / 5,000 / 3,500 mm)
-# 30 โต๊ะ x 500 CFM: 3 แถว แต่ละแถวมี 5 ตำแหน่ง ตำแหน่งละ 2 โต๊ะหันหลังชนกัน
-# ค่าสมมติ: ท่อย่อยจาก hood ยาว 1.5 m ΣK 1.0, grille+plenum โต๊ะ 125 Pa,
+# 30 โต๊ะใหม่ ช่องเจาะรู 1,200 x 250 mm ลม 1.8 m/s = 1,944 m³/h ต่อโต๊ะ (รวม 58,320 m³/h): 3 แถว แต่ละแถวมี 5 ตำแหน่ง ตำแหน่งละ 2 โต๊ะหันหลังชนกัน
+# ค่าสมมติ: ท่อจากโต๊ะ ø200 ยาว 1.0 m ΣK 0.5, คู่หันหลังรวมเป็น ø280 ยาว 1.0 m, grille+plenum โต๊ะ 125 Pa,
 #   ท่อขวาตำแหน่งที่ 2 ø12" (แบบไม่ได้เขียนขนาด), ΣK ของข้อต่อทั้งหมด
-project: "ห้อง Sanding Blower 1 — ออกแบบท่อใหม่ (ความยาวจากแบบชั้น 3)"
+project: "ห้อง Sanding Blower 1 — ออกแบบท่อใหม่ โต๊ะใหม่ 1,944 m³/h (ความยาวจากแบบชั้น 3)"
+# ช่องดูดด้านหลังโต๊ะ (ถ้ามี) ยังไม่ได้รวมในลมออกแบบ
 material_class: general_industrial_dust
 particle_density: 1200
-duct_standard: inch
+duct_standard: mm
 velocity_margin: 0.10
 balance_tolerance: 0.20
 
 hoods:
-  - {id: T1L1, qty: 2, cfm: 500, joins: R1L1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0}}
-  - {id: T1L2, qty: 2, cfm: 500, joins: R1L2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0}}
-  - {id: T1L3, qty: 2, cfm: 500, joins: R1L3, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0}}
-  - {id: T1R1, qty: 2, cfm: 500, joins: R1R1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0}}
-  - {id: T1R2, qty: 2, cfm: 500, joins: R1R2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0}}
-  - {id: T2L1, qty: 2, cfm: 500, joins: R2L1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0}}
-  - {id: T2L2, qty: 2, cfm: 500, joins: R2L2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0}}
-  - {id: T2L3, qty: 2, cfm: 500, joins: R2L3, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0}}
-  - {id: T2R1, qty: 2, cfm: 500, joins: R2R1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0}}
-  - {id: T2R2, qty: 2, cfm: 500, joins: R2R2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0}}
-  - {id: T3L1, qty: 2, cfm: 500, joins: R3L1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0}}
-  - {id: T3L2, qty: 2, cfm: 500, joins: R3L2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0}}
-  - {id: T3L3, qty: 2, cfm: 500, joins: R3L3, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0}}
-  - {id: T3R1, qty: 2, cfm: 500, joins: R3R1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0}}
-  - {id: T3R2, qty: 2, cfm: 500, joins: R3R2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0}}
+  - {id: T1L1, qty: 2, face_size_mm: [1200, 250], face_velocity_m_s: 1.8, joins: R1L1P, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 200}}}
+  - {id: T1L2, qty: 2, face_size_mm: [1200, 250], face_velocity_m_s: 1.8, joins: R1L2P, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 200}}}
+  - {id: T1L3, qty: 2, face_size_mm: [1200, 250], face_velocity_m_s: 1.8, joins: R1L3P, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 200}}}
+  - {id: T1R1, qty: 2, face_size_mm: [1200, 250], face_velocity_m_s: 1.8, joins: R1R1P, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 200}}}
+  - {id: T1R2, qty: 2, face_size_mm: [1200, 250], face_velocity_m_s: 1.8, joins: R1R2P, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 200}}}
+  - {id: T2L1, qty: 2, face_size_mm: [1200, 250], face_velocity_m_s: 1.8, joins: R2L1P, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 200}}}
+  - {id: T2L2, qty: 2, face_size_mm: [1200, 250], face_velocity_m_s: 1.8, joins: R2L2P, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 200}}}
+  - {id: T2L3, qty: 2, face_size_mm: [1200, 250], face_velocity_m_s: 1.8, joins: R2L3P, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 200}}}
+  - {id: T2R1, qty: 2, face_size_mm: [1200, 250], face_velocity_m_s: 1.8, joins: R2R1P, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 200}}}
+  - {id: T2R2, qty: 2, face_size_mm: [1200, 250], face_velocity_m_s: 1.8, joins: R2R2P, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 200}}}
+  - {id: T3L1, qty: 2, face_size_mm: [1200, 250], face_velocity_m_s: 1.8, joins: R3L1P, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 200}}}
+  - {id: T3L2, qty: 2, face_size_mm: [1200, 250], face_velocity_m_s: 1.8, joins: R3L2P, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 200}}}
+  - {id: T3L3, qty: 2, face_size_mm: [1200, 250], face_velocity_m_s: 1.8, joins: R3L3P, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 200}}}
+  - {id: T3R1, qty: 2, face_size_mm: [1200, 250], face_velocity_m_s: 1.8, joins: R3R1P, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 200}}}
+  - {id: T3R2, qty: 2, face_size_mm: [1200, 250], face_velocity_m_s: 1.8, joins: R3R2P, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 200}}}
 
 mains:
   # แถว 1: ซ้าย 3 ตำแหน่ง (ø8" -> ø12" -> ø16"), ขวา 2 ตำแหน่ง (ø8" -> ø12")
@@ -34,18 +35,33 @@ mains:
   - {id: R1L3, to: H1, length_m: 1.6, fittings_k: 0.5}
   - {id: R1R1, to: R1R2, length_m: 3.0, fittings_k: 0.1}
   - {id: R1R2, to: H1, length_m: 1.2, fittings_k: 0.5}
+  - {id: R1L1P, to: R1L1, length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 280}}
+  - {id: R1L2P, to: R1L2, length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 280}}
+  - {id: R1L3P, to: R1L3, length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 280}}
+  - {id: R1R1P, to: R1R1, length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 280}}
+  - {id: R1R2P, to: R1R2, length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 280}}
   # แถว 2: ซ้าย 3 ตำแหน่ง (ø8" -> ø12" -> ø16"), ขวา 2 ตำแหน่ง (ø8" -> ø12")
   - {id: R2L1, to: R2L2, length_m: 3.0, fittings_k: 0.1}
   - {id: R2L2, to: R2L3, length_m: 3.0, fittings_k: 0.1}
   - {id: R2L3, to: H2, length_m: 1.6, fittings_k: 0.5}
   - {id: R2R1, to: R2R2, length_m: 3.0, fittings_k: 0.1}
   - {id: R2R2, to: H2, length_m: 1.2, fittings_k: 0.5}
+  - {id: R2L1P, to: R2L1, length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 280}}
+  - {id: R2L2P, to: R2L2, length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 280}}
+  - {id: R2L3P, to: R2L3, length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 280}}
+  - {id: R2R1P, to: R2R1, length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 280}}
+  - {id: R2R2P, to: R2R2, length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 280}}
   # แถว 3: ซ้าย 3 ตำแหน่ง (ø8" -> ø12" -> ø16"), ขวา 2 ตำแหน่ง (ø8" -> ø12")
   - {id: R3L1, to: R3L2, length_m: 3.0, fittings_k: 0.1}
   - {id: R3L2, to: R3L3, length_m: 3.0, fittings_k: 0.1}
   - {id: R3L3, to: H3, length_m: 1.6, fittings_k: 0.5}
   - {id: R3R1, to: R3R2, length_m: 3.0, fittings_k: 0.1}
   - {id: R3R2, to: H3, length_m: 1.2, fittings_k: 0.5}
+  - {id: R3L1P, to: R3L1, length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 280}}
+  - {id: R3L2P, to: R3L2, length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 280}}
+  - {id: R3L3P, to: R3L3, length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 280}}
+  - {id: R3R1P, to: R3R1, length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 280}}
+  - {id: R3R2P, to: R3R2, length_m: 1.0, fittings_k: 0.5, size: {diameter_mm: 280}}
   # header ไป Blower 1
   - {id: H1, to: H2, length_m: 3.6, fittings_k: 0.0}
   - {id: H2, to: H3, length_m: 3.7, fittings_k: 0.0}

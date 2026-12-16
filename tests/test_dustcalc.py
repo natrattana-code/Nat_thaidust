@@ -125,9 +125,9 @@ def test_bad_join_raises():
         design_from_config(cfg)
 
 
-@pytest.mark.parametrize("name,cfm,carts", [("site_blower1_design.yaml", 15000, 36),
+@pytest.mark.parametrize("name,cfm,carts", [("site_blower1_design.yaml", 34326, 81),
                                              ("site_blower1_existing.yaml", 15000, 36),
-                                             ("site_blower2_design.yaml", 22500, 54),
+                                             ("site_blower2_design.yaml", 51489, 122),
                                              ("site_blower2_existing.yaml", 22500, 54)])
 def test_examples_run_and_export(name, cfm, carts, tmp_path):
     res = design_from_config(load_config(EXAMPLES / name))
@@ -173,3 +173,17 @@ def test_outlet_parallel_splits_flow():
     cfg = _simple_cfg(outlet={"parallel": 2, "length_m": 3, "size": {"rect_in": [28, 28]}})
     res = design_from_config(cfg)
     assert res["outlet"]["q_CFM"] == 800
+
+
+def test_hood_flow_from_face_size_and_m3h():
+    # ช่องเจาะรู 1,200 x 250 mm x 1.8 m/s = 0.54 m3/s = 1,944 m3/h
+    base = {"id": "T", "joins": "M1"}
+    for extra in ({"face_size_mm": [1200, 250], "face_velocity_m_s": 1.8}, {"m3_h": 1944}):
+        res = design_from_config({"hoods": [base | extra], "mains": [{"id": "M1", "length_m": 5}]})
+        assert res["total_m3_h"] == 1944
+        assert res["hoods"][0]["design_m3_h"] == 1944
+
+
+def test_hood_without_flow_raises():
+    with pytest.raises(ConfigError):
+        design_from_config({"hoods": [{"id": "T", "joins": "M1"}], "mains": [{"id": "M1", "length_m": 5}]})

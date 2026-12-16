@@ -88,9 +88,23 @@ def _segment(q_m3s, seg, v_min, g):
     }
 
 
+def _hood_cfm(h):
+    """ลมของจุดดูด: cfm, m3_h หรือ face_size_mm [กว้าง, ยาว] x face_velocity_m_s"""
+    if "cfm" in h:
+        return h["cfm"]
+    if "m3_h" in h:
+        return c.m3s_to_cfm(h["m3_h"] / 3600)
+    if "face_size_mm" in h and "face_velocity_m_s" in h:
+        a, b = h["face_size_mm"]
+        return c.m3s_to_cfm(a / 1000 * b / 1000 * h["face_velocity_m_s"])
+    raise ConfigError(f'จุดดูด {h.get("id")}: ต้องระบุ cfm, m3_h หรือ face_size_mm + face_velocity_m_s')
+
+
 def _expand_hoods(hoods):
     out = []
     for h in hoods:
+        h = dict(h)
+        h["cfm"] = _hood_cfm(h)
         qty = int(h.get("qty", 1))
         for i in range(qty):
             hh = dict(h)
@@ -171,7 +185,7 @@ def design_from_config(cfg):
         hood_sp = (1 + fh) * r["vp_Pa"] + h.get("extra_loss_pa", 0.0)
         path = hood_sp + r["loss_Pa"] + loss_downstream.get(h.get("joins"), 0.0)
         hood_results.append({
-            "id": h["id"], "joins": h.get("joins"), "design_CFM": h["cfm"],
+            "id": h["id"], "joins": h.get("joins"), "design_CFM": round(h["cfm"]),
             "design_m3_h": round(q * 3600),
             "branch": r, "hood_loss_coeff": fh,
             "extra_loss_Pa": h.get("extra_loss_pa", 0.0),
