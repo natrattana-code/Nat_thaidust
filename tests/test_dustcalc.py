@@ -126,13 +126,16 @@ def test_bad_join_raises():
 
 
 @pytest.mark.parametrize("name,cfm,carts", [("site_blower1_design.yaml", 52189, 124),
-                                             ("site_blower1_existing.yaml", 15000, 36),
+                                             ("site_blower1_existing.yaml", 15000, None),
                                              ("site_blower2_design.yaml", 78283, 185),
-                                             ("site_blower2_existing.yaml", 22500, 54)])
+                                             ("site_blower2_existing.yaml", 22500, None)])
 def test_examples_run_and_export(name, cfm, carts, tmp_path):
     res = design_from_config(load_config(EXAMPLES / name))
     assert res["total_CFM"] == cfm
-    assert res["collector"]["cartridge"]["elements_required"] == carts
+    if carts is None:
+        assert res["collector"]["type"] == "none"       # ระบบเดิมตามแบบไม่มี filter
+    else:
+        assert res["collector"]["cartridge"]["elements_required"] == carts
     assert "Blower" in to_text(res)
     out = to_xlsx(res, tmp_path / "out.xlsx")
     assert Path(out).stat().st_size > 0
@@ -187,3 +190,41 @@ def test_hood_flow_from_face_size_and_m3h():
 def test_hood_without_flow_raises():
     with pytest.raises(ConfigError):
         design_from_config({"hoods": [{"id": "T", "joins": "M1"}], "mains": [{"id": "M1", "length_m": 5}]})
+
+
+def _fixed_cfg():
+    return {
+        "hoods": [{"id": "Near", "cfm": 500, "joins": "M2", "extra_loss_pa": 100,
+                   "branch": {"length_m": 2, "size": {"diameter_in": 6}}},
+                  {"id": "Far", "cfm": 500, "joins": "M1", "extra_loss_pa": 100,
+                   "branch": {"length_m": 2, "size": {"diameter_in": 6}}}],
+        "mains": [{"id": "M1", "length_m": 20, "size": {"diameter_in": 8}},
+                  {"id": "M2", "length_m": 5, "size": {"diameter_in": 10}}],
+        "collector": {"type": "none"},
+    }
+
+
+def test_natural_split_equalises_paths_and_keeps_total():
+    from dustcalc.balance import natural_split
+    out = natural_split(_fixed_cfg(), total_cfm=1200)
+    sp = [h["path_SP_Pa"] for h in out["result"]["hoods"]]
+    assert max(sp) - min(sp) < 0.5
+    assert out["result"]["total_CFM"] == 1200
+    near, far = out["split"]
+    assert near["actual_m3_h"] > far["actual_m3_h"]      # จุดใกล้ blower ได้ลมมากกว่า
+
+
+def test_natural_split_needs_fixed_sizes():
+    from dustcalc.balance import natural_split
+    cfg = _fixed_cfg()
+    del cfg["mains"][0]["size"]
+    with pytest.raises(ConfigError):
+        natural_split(cfg)
+
+
+@pytest.mark.parametrize("name", ["site_blower1_existing.yaml", "site_blower2_existing.yaml"])
+def test_existing_sites_natural_split(name, tmp_path):
+    from dustcalc.balance import natural_split
+    out = natural_split(load_config(EXAMPLES / name))
+    assert out["spread_Pa"] < 1.0
+    to_xlsx(out["result"], tmp_path / "s.xlsx", out)

@@ -111,6 +111,28 @@ def blower_rows(res):
     return rows
 
 
+SPLIT_HEADERS = ["จุดดูด", "ลมออกแบบ (m³/h)", "ลมจริง (m³/h)", "% ของออกแบบ", "ท่อย่อย m/s"]
+
+
+def _split_rows(split):
+    for s in split["split"]:
+        yield [s["id"], s["design_m3_h"], s["actual_m3_h"], s["percent_of_design"],
+               s["branch_velocity_m_s"]]
+
+
+def split_text(split):
+    rows = split["split"]
+    lo = min(rows, key=lambda r: r["actual_m3_h"])
+    hi = max(rows, key=lambda r: r["actual_m3_h"])
+    o = ["=== ลมแบ่งตามธรรมชาติ (ไม่มี damper) ===",
+         f'ลมรวม {split["total_m3_h"]} m³/h  แรงดูดที่ปากเข้า collector/blower '
+         f'≈ {split["inlet_suction_Pa"]} Pa',
+         f'ต่ำสุด {lo["id"]} {lo["actual_m3_h"]} m³/h ({lo["percent_of_design"]}%)  '
+         f'สูงสุด {hi["id"]} {hi["actual_m3_h"]} m³/h ({hi["percent_of_design"]}%)',
+         _table(SPLIT_HEADERS, list(_split_rows(split))), ""]
+    return "\n".join(o)
+
+
 def to_text(res):
     o = []
     o.append(f'=== {res["project"]} ===')
@@ -137,7 +159,7 @@ def to_text(res):
     return "\n".join(o)
 
 
-def to_xlsx(res, path):
+def to_xlsx(res, path, split=None):
     from openpyxl import Workbook
     from openpyxl.chart import BarChart, Reference
     from openpyxl.styles import Alignment, Font, PatternFill
@@ -183,6 +205,8 @@ def to_xlsx(res, path):
             cell.fill = warn_fill
     ws.cell(r0 + len(res["warnings"] or ["-"]) + 2, 1, DISCLAIMER).alignment = Alignment(wrap_text=True)
 
+    if split:
+        sheet(wb, "ลมจริงต่อจุด", SPLIT_HEADERS, _split_rows(split))
     sheet(wb, "จุดดูด", HOOD_HEADERS, _hood_rows(res))
     if res["mains"]:
         sheet(wb, "ท่อรวม-ท่อเมน", MAIN_HEADERS, _main_rows(res))

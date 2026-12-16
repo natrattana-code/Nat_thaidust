@@ -52,9 +52,8 @@ mains:
   - {id: H3, to: null, length_m: 3.7, fittings_k: 0.3, size: {rect_in: [50, 20]}}
 
 collector:
-  type: cartridge
-  cartridge: {area_per_cartridge_m2: 20, air_to_cloth_m_min: 0.6, pressure_drop_pa: 1000,
-              compare_air_to_cloth: [0.8]}
+  type: none                  # ระบบเดิมตามแบบ: blower ดูดแล้วปล่อยกลับห้องทาง FAG ไม่เห็น filter ในแบบ
+                              # ถ้าจะเพิ่ม cartridge ให้เปลี่ยนเป็น type: cartridge (+~1,000 Pa)
 
 outlet: {parallel: 2, length_m: 3, fittings_k: 0.7, extra_loss_pa: 50, size: {rect_in: [28, 28]}}
 

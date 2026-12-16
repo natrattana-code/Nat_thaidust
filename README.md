@@ -84,6 +84,16 @@ outlet: {length_m: 8, fittings_k: 0.6, extra_loss_pa: 50,  # ท่อหลั�
 blower: {fan_eff: 0.65, motor_eff: 0.90, safety_factor: 0.15, existing_CFM: 15000}
 ```
 
+### ลมแบ่งตามธรรมชาติ (ระบบเดิม ไม่มี damper)
+
+```bash
+python -m dustcalc examples/site_blower1_existing.yaml --split          # ที่ลมรวมตามออกแบบ
+python -m dustcalc examples/site_blower2_existing.yaml --split 22500    # ที่ลมรวม 22,500 CFM
+```
+
+หาลมจริงของแต่ละจุดที่ทำให้ทุกเส้นทางมีแรงดันตกเท่ากัน (จุดใกล้ blower/ท่อโล่งได้ลมมากกว่า)
+คิดความดันตกทุกส่วนแปรตาม Q² ใช้ได้เมื่อกำหนดขนาดท่อครบทุกช่วง ผลใน Excel อยู่ชีต "ลมจริงต่อจุด"
+
 ขนาดท่อที่ใส่เองได้: `diameter_in`, `diameter_mm`, `rect_in: [w, h]`, `rect_mm: [w, h]`
 (ท่อสี่เหลี่ยมใช้เส้นผ่านศูนย์กลางเทียบเท่า De = 1.30(ab)^0.625/(a+b)^0.25 สำหรับ friction)
 
