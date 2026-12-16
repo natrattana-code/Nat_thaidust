@@ -1,0 +1,15 @@
+[project]
+name = "dustcalc"
+version = "0.1.0"
+description = "เครื่องคำนวณระบบดูดฝุ่นงานขัด: ท่อ, cyclone/bag filter, static pressure, blower"
+requires-python = ">=3.9"
+dependencies = ["pyyaml>=6", "openpyxl>=3.1"]
+
+[project.scripts]
+dustcalc = "dustcalc.cli:main"
+
+[tool.setuptools]
+packages = ["dustcalc"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

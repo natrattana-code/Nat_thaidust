@@ -1,0 +1,60 @@
+# ห้อง Sanding — Blower 1 (ตรวจท่อเดิม)
+# ความยาวท่อวัดจากแบบ LAY-OUT DUCT EXHAUST ROUTE AT 3RD FLOOR PLAN (กริด 6,000 / 5,000 / 3,500 mm)
+# 30 โต๊ะ x 500 CFM: 3 แถว แต่ละแถวมี 5 ตำแหน่ง ตำแหน่งละ 2 โต๊ะหันหลังชนกัน
+# ค่าสมมติ: ท่อย่อยจาก hood ยาว 1.5 m ΣK 1.0 ขนาด ø6", grille+plenum โต๊ะ 125 Pa,
+#   ท่อขวาตำแหน่งที่ 2 ø12" (แบบไม่ได้เขียนขนาด), ΣK ของข้อต่อทั้งหมด
+project: "ห้อง Sanding Blower 1 — ตรวจท่อเดิม (ความยาวจากแบบชั้น 3)"
+material_class: general_industrial_dust
+particle_density: 1200
+duct_standard: inch
+velocity_margin: 0.10
+balance_tolerance: 0.20
+
+hoods:
+  - {id: T1L1, qty: 2, cfm: 500, joins: R1L1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T1L2, qty: 2, cfm: 500, joins: R1L2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T1L3, qty: 2, cfm: 500, joins: R1L3, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T1R1, qty: 2, cfm: 500, joins: R1R1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T1R2, qty: 2, cfm: 500, joins: R1R2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T2L1, qty: 2, cfm: 500, joins: R2L1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T2L2, qty: 2, cfm: 500, joins: R2L2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T2L3, qty: 2, cfm: 500, joins: R2L3, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T2R1, qty: 2, cfm: 500, joins: R2R1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T2R2, qty: 2, cfm: 500, joins: R2R2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T3L1, qty: 2, cfm: 500, joins: R3L1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T3L2, qty: 2, cfm: 500, joins: R3L2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T3L3, qty: 2, cfm: 500, joins: R3L3, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T3R1, qty: 2, cfm: 500, joins: R3R1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T3R2, qty: 2, cfm: 500, joins: R3R2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+
+mains:
+  # แถว 1: ซ้าย 3 ตำแหน่ง (ø8" -> ø12" -> ø16"), ขวา 2 ตำแหน่ง (ø8" -> ø12")
+  - {id: R1L1, to: R1L2, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 8}}
+  - {id: R1L2, to: R1L3, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 12}}
+  - {id: R1L3, to: H1, length_m: 1.6, fittings_k: 0.5, size: {diameter_in: 16}}
+  - {id: R1R1, to: R1R2, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 8}}
+  - {id: R1R2, to: H1, length_m: 1.2, fittings_k: 0.5, size: {diameter_in: 12}}
+  # แถว 2: ซ้าย 3 ตำแหน่ง (ø8" -> ø12" -> ø16"), ขวา 2 ตำแหน่ง (ø8" -> ø12")
+  - {id: R2L1, to: R2L2, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 8}}
+  - {id: R2L2, to: R2L3, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 12}}
+  - {id: R2L3, to: H2, length_m: 1.6, fittings_k: 0.5, size: {diameter_in: 16}}
+  - {id: R2R1, to: R2R2, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 8}}
+  - {id: R2R2, to: H2, length_m: 1.2, fittings_k: 0.5, size: {diameter_in: 12}}
+  # แถว 3: ซ้าย 3 ตำแหน่ง (ø8" -> ø12" -> ø16"), ขวา 2 ตำแหน่ง (ø8" -> ø12")
+  - {id: R3L1, to: R3L2, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 8}}
+  - {id: R3L2, to: R3L3, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 12}}
+  - {id: R3L3, to: H3, length_m: 1.6, fittings_k: 0.5, size: {diameter_in: 16}}
+  - {id: R3R1, to: R3R2, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 8}}
+  - {id: R3R2, to: H3, length_m: 1.2, fittings_k: 0.5, size: {diameter_in: 12}}
+  # header ไป Blower 1
+  - {id: H1, to: H2, length_m: 3.6, fittings_k: 0.0, size: {rect_in: [16, 16]}}
+  - {id: H2, to: H3, length_m: 3.7, fittings_k: 0.0, size: {rect_in: [40, 16]}}
+  - {id: H3, to: null, length_m: 3.7, fittings_k: 0.3, size: {rect_in: [50, 20]}}
+
+collector:
+  type: none                  # ระบบเดิมตามแบบ: blower ดูดแล้วปล่อยกลับห้องทาง FAG ไม่เห็น filter ในแบบ
+                              # ถ้าจะเพิ่ม cartridge ให้เปลี่ยนเป็น type: cartridge (+~1,000 Pa)
+
+outlet: {parallel: 2, length_m: 3, fittings_k: 0.7, extra_loss_pa: 50, size: {rect_in: [28, 28]}}
+
+blower: {fan_eff: 0.65, motor_eff: 0.90, safety_factor: 0.15, existing_CFM: 15000}
