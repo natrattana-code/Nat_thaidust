@@ -1,7 +1,7 @@
 # ตัวอย่าง: ตรวจระบบเดิม Blower 1 ด้วยขนาดท่อตามแบบ (อ่านจากแบบ ยังไม่ยืนยัน)
-#   15 โต๊ะ (3 แถว x 5) x 2 hood x 500 CFM, ท่อสาขา ø8" -> ø12" -> ø16" ต่อแถว,
+#   30 โต๊ะ x 500 CFM (ตำแหน่งคู่ = โต๊ะ 2 ตัวหันหลังชนกัน), ท่อสาขา ø8" -> ø12" -> ø16" ต่อแถว,
 #   header 16x16 -> 40x16 -> 50x20, Blower เดิม 15,000 CFM
-#   รุ่นนี้ย่อเป็นโต๊ะละ 1,000 CFM ต่อท่อ ø8" หนึ่งเส้น (ท่อรวมรายแถวยังไม่ได้แยกคำนวณ)
+#   รุ่นนี้ให้โต๊ะละท่อ ø8" เข้าท่อเมนตรง (ท่อรวมรายแถว ø12"/ø16" ยังไม่ได้แยกคำนวณ)
 # ใส่ size ให้ช่วงไหน โปรแกรมจะใช้ขนาดนั้นแทนการคำนวณ แล้วเช็กความเร็ว/SP
 project: "ห้องขัดพลาสติก Blower 1 — ตรวจท่อเดิม (ค่าสมมติ)"
 material_class: general_industrial_dust
@@ -10,11 +10,11 @@ duct_standard: inch
 balance_tolerance: 0.20
 
 hoods:
-  - {id: T-A, qty: 5, cfm: 1000, joins: M1, hood_loss_coeff: 0.5, extra_loss_pa: 125,
+  - {id: T-A, qty: 10, cfm: 500, joins: M1, hood_loss_coeff: 0.5, extra_loss_pa: 125,
      branch: {length_m: 4, fittings_k: 0.85, size: {diameter_in: 8}}}
-  - {id: T-B, qty: 5, cfm: 1000, joins: M2, hood_loss_coeff: 0.5, extra_loss_pa: 125,
+  - {id: T-B, qty: 10, cfm: 500, joins: M2, hood_loss_coeff: 0.5, extra_loss_pa: 125,
      branch: {length_m: 4, fittings_k: 0.85, size: {diameter_in: 8}}}
-  - {id: T-C, qty: 5, cfm: 1000, joins: M3, hood_loss_coeff: 0.5, extra_loss_pa: 125,
+  - {id: T-C, qty: 10, cfm: 500, joins: M3, hood_loss_coeff: 0.5, extra_loss_pa: 125,
      branch: {length_m: 4, fittings_k: 0.85, size: {diameter_in: 8}}}
 
 mains:
