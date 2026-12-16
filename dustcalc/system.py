@@ -170,8 +170,8 @@ def design_from_config(cfg):
     q_total = sum(c.cfm_to_m3s(h["cfm"]) for h in hoods)
 
     # --- collector
-    col = cfg.get("collector", {"type": "bag_filter"})
-    ctype = col.get("type", "bag_filter")
+    col = cfg.get("collector", {"type": "cartridge"})
+    ctype = col.get("type", "cartridge")
     collector = {"type": ctype}
     collector_dp = 0.0
     if "cyclone" in ctype:
@@ -187,8 +187,16 @@ def design_from_config(cfg):
             bf.get("bag_diameter_mm", 160), bf.get("bag_length_m", 2.5),
             bf.get("cartridge_area_m2"))
         collector_dp += collector["bag_filter"]["pressure_drop_Pa"]
-    if ctype not in ("cyclone", "bag_filter", "cyclone+bag_filter", "none"):
-        raise ConfigError("collector.type ต้องเป็น cyclone, bag_filter, cyclone+bag_filter หรือ none")
+    if "cartridge" in ctype:
+        cf = col.get("cartridge", {})
+        collector["cartridge"] = c.cartridge_filter_design(
+            q_total, cf.get("air_to_cloth_m_min", c.CARTRIDGE_AIR_TO_CLOTH_M_MIN),
+            cf.get("area_per_cartridge_m2", c.CARTRIDGE_AREA_M2),
+            cf.get("pressure_drop_pa", 1000), tuple(cf.get("compare_air_to_cloth", [0.8])))
+        collector_dp += collector["cartridge"]["pressure_drop_Pa"]
+    valid = ("cyclone", "bag_filter", "cartridge", "cyclone+bag_filter", "cyclone+cartridge", "none")
+    if ctype not in valid:
+        raise ConfigError(f"collector.type ต้องเป็นหนึ่งใน {', '.join(valid)}")
 
     # --- ท่อหลัง collector -> blower -> ปล่อง/return
     outlet = None

@@ -70,6 +70,19 @@ def collector_rows(res):
         rows.append(["Filter", "พื้นที่ต่อชิ้น (m²)", bf["area_per_element_m2"]])
         rows.append(["Filter", "จำนวนชิ้นขั้นต่ำ", bf["elements_required"]])
         rows.append(["Filter", "ΔP ออกแบบ (Pa)", bf["pressure_drop_Pa"]])
+    if "cartridge" in col:
+        cf = col["cartridge"]
+        rows.append(["Cartridge", "Air-to-cloth ออกแบบ (m/min)", cf["air_to_cloth_m_min"]])
+        rows.append(["Cartridge", "Air-to-cloth ออกแบบ (fpm)", cf["air_to_cloth_fpm"]])
+        rows.append(["Cartridge", "พื้นที่กรองที่ต้องการ (m²)", cf["cloth_area_required_m2"]])
+        rows.append(["Cartridge", "พื้นที่กรองต่อลูก (m²)", cf["area_per_element_m2"]])
+        rows.append(["Cartridge", "จำนวน cartridge ขั้นต่ำ", cf["elements_required"]])
+        rows.append(["Cartridge", "พื้นที่กรองติดตั้งจริง (m²)", cf["installed_area_m2"]])
+        rows.append(["Cartridge", "Air-to-cloth จริง (m/min)", cf["actual_air_to_cloth_m_min"]])
+        rows.append(["Cartridge", "ΔP ออกแบบ (Pa)", cf["pressure_drop_Pa"]])
+        for alt in cf["compare"]:
+            rows.append(["Cartridge", f'เทียบ: ถ้าใช้ {alt["air_to_cloth_m_min"]} m/min '
+                         f'({alt["air_to_cloth_fpm"]} fpm)', f'{alt["elements_required"]} ลูก'])
     if not rows:
         rows.append(["-", "ไม่มี collector", "-"])
     return rows

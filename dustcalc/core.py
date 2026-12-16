@@ -35,7 +35,8 @@ __all__ = [
     "FPM_PER_MS", "TRANSPORT_VELOCITY", "STANDARD_DUCT_MM", "STANDARD_DUCT_IN",
     "CYCLONE_RATIOS", "cfm_to_m3s", "m3s_to_cfm", "velocity_pressure",
     "standard_sizes_m", "select_round_duct", "rect_equivalent_diameter",
-    "duct_loss", "cyclone_design", "bag_filter_design", "blower_sizing",
+    "duct_loss", "cyclone_design", "bag_filter_design", "cartridge_filter_design",
+    "blower_sizing", "CARTRIDGE_AIR_TO_CLOTH_M_MIN", "CARTRIDGE_AREA_M2",
 ]
 
 
@@ -143,6 +144,46 @@ def bag_filter_design(q_m3s, air_to_cloth_m_min=1.2, pressure_drop_pa=1000,
         "bag_diameter_mm": None if cartridge_area_m2 else bag_diameter_mm,
         "bag_length_m": None if cartridge_area_m2 else bag_length_m,
         "pressure_drop_Pa": pressure_drop_pa,
+    }
+
+
+# Cartridge (pleated) สำหรับฝุ่นขัดพลาสติกละเอียด
+# - Processing Magazine, "Filter selection criteria for dry dust collection systems":
+#   cartridge collector ควรใช้ filter velocity <= 1.5 fpm (≈0.46 m/min), ฝุ่นยากมาก <= 1.0 fpm
+# - Camfil APC, "Air to Cloth Ratio": งานเชื่อมมือ (ฝุ่น/ฟูมละเอียด) 2.5–3.5 fpm
+# ใช้ค่ากลาง 2.0 fpm ≈ 0.6 m/min เป็นค่าเริ่มต้น ควรยืนยันกับผู้ผลิต cartridge
+CARTRIDGE_AIR_TO_CLOTH_M_MIN = 0.6
+CARTRIDGE_AREA_M2 = 20.0
+
+
+def cartridge_filter_design(q_m3s, air_to_cloth_m_min=CARTRIDGE_AIR_TO_CLOTH_M_MIN,
+                            area_per_cartridge_m2=CARTRIDGE_AREA_M2, pressure_drop_pa=1000,
+                            compare_air_to_cloth=(0.8,)):
+    """จำนวน cartridge = ceil( Q[m³/min] / air-to-cloth / พื้นที่ต่อลูก )
+
+    compare_air_to_cloth: ค่า air-to-cloth อื่นที่ต้องการเทียบจำนวนลูก
+    """
+    q_min = q_m3s * 60
+
+    def count(ac):
+        return math.ceil(round(q_min / ac / area_per_cartridge_m2, 6))
+
+    area = q_min / air_to_cloth_m_min
+    n = count(air_to_cloth_m_min)
+    return {
+        "element": "cartridge",
+        "air_to_cloth_m_min": air_to_cloth_m_min,
+        "air_to_cloth_fpm": round(air_to_cloth_m_min * 3.281, 2),
+        "cloth_area_required_m2": round(area, 1),
+        "area_per_element_m2": area_per_cartridge_m2,
+        "elements_required": n,
+        "installed_area_m2": round(n * area_per_cartridge_m2, 1),
+        "actual_air_to_cloth_m_min": round(q_min / (n * area_per_cartridge_m2), 3),
+        "bag_diameter_mm": None,
+        "bag_length_m": None,
+        "pressure_drop_Pa": pressure_drop_pa,
+        "compare": [{"air_to_cloth_m_min": ac, "air_to_cloth_fpm": round(ac * 3.281, 2),
+                     "elements_required": count(ac)} for ac in compare_air_to_cloth],
     }
 
 

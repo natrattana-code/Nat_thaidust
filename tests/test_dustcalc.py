@@ -57,6 +57,20 @@ def test_bag_filter_area():
     assert bf["elements_required"] == math.ceil(50 / (math.pi * 0.16 * 2.5))
 
 
+def test_cartridge_count_20m2():
+    # 15,000 CFM = 424.75 m3/min / 0.6 = 707.9 m2 / 20 = 35.4 -> 36 ลูก
+    cf = c.cartridge_filter_design(c.cfm_to_m3s(15000), 0.6, 20)
+    assert cf["cloth_area_required_m2"] == pytest.approx(707.9, abs=0.1)
+    assert cf["elements_required"] == 36
+    assert cf["compare"][0]["elements_required"] == 27     # ที่ 0.8 m/min
+    assert c.cartridge_filter_design(c.cfm_to_m3s(22500))["elements_required"] == 54
+
+
+def test_cartridge_exact_multiple_not_rounded_up():
+    q = 20 * 0.6 * 10 / 60     # พอดี 10 ลูก
+    assert c.cartridge_filter_design(q, 0.6, 20)["elements_required"] == 10
+
+
 def test_blower_imperial_and_si_agree():
     b = c.blower_sizing(c.cfm_to_m3s(10000), 2000, fan_eff=0.65, safety_factor=0.0)
     assert b["required_BHP_hp"] == pytest.approx(b["required_BHP_kW"] * 1.341, rel=0.01)
@@ -69,7 +83,7 @@ def _simple_cfg(**kw):
         "hoods": [{"id": "H1", "cfm": 800, "joins": "M1", "branch": {"length_m": 5, "fittings_k": 0.5}},
                   {"id": "H2", "cfm": 800, "joins": "M2", "branch": {"length_m": 5, "fittings_k": 0.5}}],
         "mains": [{"id": "M1", "length_m": 10}, {"id": "M2", "length_m": 10}],
-        "collector": {"type": "cyclone+bag_filter"},
+        "collector": {"type": "cyclone+bag_filter"},  # ทดสอบ bag filter ด้วย
     }
     cfg.update(kw)
     return cfg
@@ -111,10 +125,13 @@ def test_bad_join_raises():
         design_from_config(cfg)
 
 
-@pytest.mark.parametrize("name", ["site_blower1_design.yaml", "site_blower1_existing.yaml"])
-def test_examples_run_and_export(name, tmp_path):
+@pytest.mark.parametrize("name,cfm,carts", [("site_blower1_design.yaml", 15000, 36),
+                                             ("site_blower1_existing.yaml", 15000, 36),
+                                             ("site_blower2_design.yaml", 22500, 54)])
+def test_examples_run_and_export(name, cfm, carts, tmp_path):
     res = design_from_config(load_config(EXAMPLES / name))
-    assert res["total_CFM"] == 15000
+    assert res["total_CFM"] == cfm
+    assert res["collector"]["cartridge"]["elements_required"] == carts
     assert "Blower" in to_text(res)
     out = to_xlsx(res, tmp_path / "out.xlsx")
     assert Path(out).stat().st_size > 0

@@ -1,6 +1,6 @@
 # ตัวอย่าง: ห้องขัดชิ้นงานพลาสติกดำ (ไซต์ 2026-12-16) — Blower 1 ออกแบบใหม่
 # ค่าที่ยังเป็นสมมติฐาน (ต้องแทนด้วยข้อมูลหน้างานจริง):
-#   - 15 โต๊ะ x 1,000 CFM (แบบระบุ Blower 1 = 15,000 CFM; ป้าย hood ~500 CFM ยังไม่ยืนยัน)
+#   - 15 โต๊ะ x 2 hood x 500 CFM = 15,000 CFM (อ่านจากแบบ ตรงกับป้าย Blower 1) คิดเป็นโต๊ะละ 1,000 CFM
 #   - ความยาวท่อและจำนวนข้องอทั้งหมด
 #   - grille + plenum ของโต๊ะ downdraft ~125 Pa (0.5 in.wg)
 project: "ห้องขัดพลาสติก Blower 1 — ออกแบบใหม่ (ค่าสมมติ)"
@@ -25,16 +25,12 @@ mains:   # เรียงจากปลายไกลสุด -> collector
   - {id: M3, length_m: 15, fittings_k: 0.7}      # ข้องอ 2 ตัวก่อนเข้า collector
 
 collector:
-  type: bag_filter            # cyclone | bag_filter | cyclone+bag_filter | none
-  bag_filter:
-    air_to_cloth_m_min: 1.0   # ฝุ่นขัดละเอียด ใช้ค่าต่ำ
-    pressure_drop_pa: 1000
-    bag_diameter_mm: 160
-    bag_length_m: 2.5
-  cyclone:                    # ใช้เมื่อ type มี cyclone
-    type: lapple
-    inlet_velocity: 17.5
-    n_parallel: 1
+  type: cartridge             # cyclone | bag_filter | cartridge | cyclone+bag_filter | cyclone+cartridge | none
+  cartridge:
+    area_per_cartridge_m2: 20 # พื้นที่กรองต่อลูก (ตามที่ลูกค้า/ผู้ผลิตกำหนด)
+    air_to_cloth_m_min: 0.6   # ≈2.0 fpm ฝุ่นขัดพลาสติกละเอียด (ดู README)
+    pressure_drop_pa: 1000    # 4 in.wg ค่าออกแบบเมื่อ cartridge เริ่มสกปรก
+    compare_air_to_cloth: [0.8]
 
 outlet:                        # ท่อหลัง filter -> blower -> return air (FAG)
   length_m: 8

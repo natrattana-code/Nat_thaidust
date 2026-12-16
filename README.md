@@ -3,7 +3,7 @@
 ใส่รายการจุดดูด (hood/โต๊ะขัด) และ CFM แต่ละจุด แล้วโปรแกรมคำนวณให้:
 
 1. **ขนาดท่อ** สาขาและท่อเมน (เลือกขนาดมาตรฐานนิ้วหรือ mm ที่ยังได้ความเร็วขนส่งขั้นต่ำ)
-2. **Collector**: cyclone (Lapple/Stairmand), bag filter/cartridge (air-to-cloth) หรือทั้งสองแบบ
+2. **Collector**: cyclone (Lapple/Stairmand), cartridge (จำนวนลูกจากพื้นที่กรองต่อลูก), bag filter หรือ cyclone + filter
 3. **Static pressure รวม** ตามเส้นทางที่ต้านมากที่สุด พร้อมเช็ก balance ของแต่ละจุด
 4. **Blower**: CFM, SP ออกแบบ (Pa / in.wg / mmH2O), BHP และมอเตอร์ขั้นต่ำ
 5. ส่งออกเป็น **Excel (.xlsx)** มีชีตสรุป จุดดูด ท่อเมน collector และกราฟ SP breakdown
@@ -29,8 +29,9 @@ python -m dustcalc examples/site_blower1_existing.yaml --json result.json
 
 - `site_blower1_design.yaml` ออกแบบใหม่ ให้โปรแกรมเลือกขนาดท่อเอง
 - `site_blower1_existing.yaml` ตรวจระบบเดิม ใส่ขนาดท่อตามแบบ (`size:`) แล้วดูว่าความเร็ว/SP ผ่านไหม
+- `site_blower2_design.yaml` ห้อง Dry Sanding 45 hood x 500 CFM = 22,500 CFM (ย่อท่อเมน 2 เส้นเป็นเส้นเดียว)
 
-ตัวเลขในตัวอย่าง (15 โต๊ะ x 1,000 CFM, ความยาวท่อ, ข้องอ) เป็นค่าสมมติ ต้องแทนด้วยข้อมูลหน้างานจริง
+จำนวน hood และ CFM อ่านจากแบบ (ยังไม่ยืนยัน) ส่วนความยาวท่อและข้องอเป็นค่าสมมติ ต้องแทนด้วยข้อมูลหน้างานจริง
 
 ## รูปแบบไฟล์ข้อมูล (YAML)
 
@@ -58,10 +59,12 @@ mains:                     # ท่อเมน เรียงจากปล�
   - {id: M2, length_m: 15, fittings_k: 0.7, size: {rect_in: [40, 16]}}  # ท่อสี่เหลี่ยมเดิม
 
 collector:
-  type: bag_filter         # cyclone | bag_filter | cyclone+bag_filter | none
+  type: cartridge          # cyclone | cartridge | bag_filter | cyclone+cartridge | cyclone+bag_filter | none
+  cartridge: {area_per_cartridge_m2: 20, air_to_cloth_m_min: 0.6, pressure_drop_pa: 1000,
+              compare_air_to_cloth: [0.8]}            # เทียบจำนวนลูกที่ค่าอื่น
   cyclone: {type: lapple, inlet_velocity: 17.5, n_parallel: 1}
   bag_filter: {air_to_cloth_m_min: 1.0, pressure_drop_pa: 1000,
-               bag_diameter_mm: 160, bag_length_m: 2.5}   # หรือ cartridge_area_m2: 20
+               bag_diameter_mm: 160, bag_length_m: 2.5}
 
 outlet: {length_m: 8, fittings_k: 0.6, extra_loss_pa: 50}  # ท่อหลัง collector/ปล่อง/return
 
@@ -80,10 +83,20 @@ blower: {fan_eff: 0.65, motor_eff: 0.90, safety_factor: 0.15, existing_CFM: 1500
 | Hood | SP = (1 + Fh)·VP + grille/plenum |
 | ท่อ | Darcy-Weisbach λ(L/D)·VP + ΣK·VP, λ = 0.025 |
 | Cyclone | Dc = √(Q/Vi/k), ΔP = K·VP_inlet (Lapple K=8, Stairmand K=6.4), d50 ตาม Lapple |
+| Cartridge | จำนวนลูก = ⌈ Q[m³/min] / air-to-cloth / พื้นที่ต่อลูก ⌉ ค่าเริ่มต้น 0.6 m/min (≈2.0 fpm), 20 m²/ลูก, ΔP 1,000 Pa |
 | Bag filter | พื้นที่ผ้า = Q / (air-to-cloth) |
 | SP รวม | เส้นทางจุดดูดที่ต้านมากสุด + collector + ท่อขาออก |
 | Blower | BHP = CFM × SP(in.wg) / (6356 × η_fan), มอเตอร์ = BHP / η_motor, เผื่อ SP 15% |
 | Balance | ถ้า SP เส้นทางใดต่ำกว่าเส้นหลัก > 20% ต้องใส่ damper; ลมจริงถ้าไม่ปรับ ≈ Q·√(SPหลัก/SP) |
+
+### ค่า air-to-cloth ของ cartridge
+
+ฝุ่นขัดพลาสติกละเอียด ใช้ค่าเริ่มต้น 0.6 m/min (≈2.0 fpm) อยู่ระหว่างสองแหล่งนี้:
+
+- [Processing Magazine: Filter selection criteria for dry dust collection systems](https://www.processingmagazine.com/material-handling-dry-wet/dust-control/article/55308442/filter-selection-criteria-for-dry-dust-collection-systems) ระบุว่า cartridge collector ควรใช้ ≤ 1.5 fpm และฝุ่นที่กรองยากมาก ≤ 1.0 fpm
+- [Camfil APC: Air to Cloth Ratio](https://camfilapc.com/?p=49879) ระบุว่างานเชื่อมมือ (ฟูมละเอียด) ใช้ 2.5–3.5 fpm
+
+ควรยืนยันค่ากับผู้ผลิต cartridge ที่จะใช้จริง โปรแกรมแสดงจำนวนลูกที่ 0.8 m/min เทียบไว้ด้วย
 
 ข้อจำกัดรุ่นนี้: ท่อเมนเป็นเส้นเดียว (ยังไม่รองรับท่อเมนแตกกิ่ง), ไม่รวมความสูงจากระดับน้ำทะเล/อุณหภูมิ
 
