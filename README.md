@@ -32,7 +32,7 @@ python -m dustcalc examples/site_blower1_existing.yaml --json result.json
 - `site_blower1_existing.yaml` ห้อง Sanding ตรวจท่อเดิม (30 โต๊ะ x 500 CFM ตามแบบ)
 - `site_blower2_existing.yaml` ห้อง Dry Sanding ตรวจท่อเดิม (45 โต๊ะ x 500 CFM ตามแบบ)
 - `site_blower1_design.yaml` / `site_blower2_design.yaml` ออกแบบใหม่สำหรับโต๊ะใหม่ ช่องเจาะรู 1,200 x 250 mm
-  ลม 1.8 m/s = 1,944 m³/h ต่อโต๊ะ ท่อ ø200 ต่อโต๊ะ ø280 ต่อคู่ (รวม 58,320 / 87,480 m³/h)
+  ลม 1.8 m/s = 1,944 m³/h ต่อโต๊ะ ท่อเดินเหนือศีรษะ โต๊ะละท่อ ø200 ขึ้นไปท่อรวม (รวม 58,320 / 87,480 m³/h)
   ท่อเมน 2 เส้น (X, Y) แยกกันเข้า Blower 2
 
 จำนวน hood และ CFM อ่านจากแบบ (ยังไม่ยืนยัน) ส่วนความยาวท่อและข้องอเป็นค่าสมมติ ต้องแทนด้วยข้อมูลหน้างานจริง
