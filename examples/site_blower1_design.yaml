@@ -1,0 +1,47 @@
+# ตัวอย่าง: ห้องขัดชิ้นงานพลาสติกดำ (ไซต์ 2026-12-16) — Blower 1 ออกแบบใหม่
+# ค่าที่ยังเป็นสมมติฐาน (ต้องแทนด้วยข้อมูลหน้างานจริง):
+#   - 15 โต๊ะ x 1,000 CFM (แบบระบุ Blower 1 = 15,000 CFM; ป้าย hood ~500 CFM ยังไม่ยืนยัน)
+#   - ความยาวท่อและจำนวนข้องอทั้งหมด
+#   - grille + plenum ของโต๊ะ downdraft ~125 Pa (0.5 in.wg)
+project: "ห้องขัดพลาสติก Blower 1 — ออกแบบใหม่ (ค่าสมมติ)"
+material_class: general_industrial_dust   # ฝุ่นขัดกระดาษทราย/พลาสติก (ACGIH class 3)
+particle_density: 1200                    # ฝุ่นพลาสติก ~1000-1400 kg/m3
+duct_standard: inch                       # inch หรือ mm
+velocity_margin: 0.10                     # ความเร็วออกแบบ = ขั้นต่ำ x 1.10
+balance_tolerance: 0.20
+
+hoods:
+  # qty: จำนวนจุดที่เหมือนกัน จะได้ชื่อ T-A-01, T-A-02, ...
+  - {id: T-A, qty: 5, cfm: 1000, joins: M1, hood_loss_coeff: 0.5, extra_loss_pa: 125,
+     branch: {length_m: 4, fittings_k: 0.85}}     # ข้องอ 90° 1 ตัว (0.35) + Y เข้าท่อเมน (0.5)
+  - {id: T-B, qty: 5, cfm: 1000, joins: M2, hood_loss_coeff: 0.5, extra_loss_pa: 125,
+     branch: {length_m: 4, fittings_k: 0.85}}
+  - {id: T-C, qty: 5, cfm: 1000, joins: M3, hood_loss_coeff: 0.5, extra_loss_pa: 125,
+     branch: {length_m: 4, fittings_k: 0.85}}
+
+mains:   # เรียงจากปลายไกลสุด -> collector
+  - {id: M1, length_m: 12, fittings_k: 0.0}
+  - {id: M2, length_m: 12, fittings_k: 0.0}
+  - {id: M3, length_m: 15, fittings_k: 0.7}      # ข้องอ 2 ตัวก่อนเข้า collector
+
+collector:
+  type: bag_filter            # cyclone | bag_filter | cyclone+bag_filter | none
+  bag_filter:
+    air_to_cloth_m_min: 1.0   # ฝุ่นขัดละเอียด ใช้ค่าต่ำ
+    pressure_drop_pa: 1000
+    bag_diameter_mm: 160
+    bag_length_m: 2.5
+  cyclone:                    # ใช้เมื่อ type มี cyclone
+    type: lapple
+    inlet_velocity: 17.5
+    n_parallel: 1
+
+outlet:                        # ท่อหลัง filter -> blower -> return air (FAG)
+  length_m: 8
+  fittings_k: 0.6
+  extra_loss_pa: 50            # grille return
+
+blower:
+  fan_eff: 0.65
+  motor_eff: 0.90
+  safety_factor: 0.15

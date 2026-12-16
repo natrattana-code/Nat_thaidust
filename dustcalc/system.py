@@ -1,0 +1,259 @@
+"""คำนวณทั้งระบบจากไฟล์ config (YAML/JSON): จุดดูด -> ท่อสาขา -> ท่อเมน -> collector -> blower
+
+โครงสร้างท่อรุ่นนี้เป็นแบบ "ท่อเมนเส้นเดียว": ท่อเมนเรียงจากปลายไกลสุดไปหา blower
+จุดดูดแต่ละจุดต่อท่อสาขาเข้าท่อเมนช่วงที่ระบุใน `joins`
+ลมในท่อเมนช่วงใดๆ = ผลรวม CFM ของจุดดูดที่เข้าช่วงนั้นและช่วงก่อนหน้า
+"""
+import json
+import math
+from pathlib import Path
+
+from . import core as c
+
+
+class ConfigError(ValueError):
+    pass
+
+
+def load_config(path):
+    path = Path(path)
+    text = path.read_text(encoding="utf-8")
+    if path.suffix.lower() in (".yaml", ".yml"):
+        import yaml
+        return yaml.safe_load(text)
+    return json.loads(text)
+
+
+# ---------------------------------------------------------------- helpers
+def _fixed_size(spec):
+    """อ่านขนาดท่อที่กำหนดเอง (ท่อเดิมหน้างาน) -> (area_m2, d_hyd_m, label) หรือ None"""
+    if not spec:
+        return None
+    if "diameter_in" in spec:
+        d = spec["diameter_in"] * 0.0254
+        return math.pi * d ** 2 / 4, d, f'ø{spec["diameter_in"]}"'
+    if "diameter_mm" in spec:
+        d = spec["diameter_mm"] / 1000
+        return math.pi * d ** 2 / 4, d, f'ø{spec["diameter_mm"]} mm'
+    if "rect_in" in spec:
+        a, b = (x * 0.0254 for x in spec["rect_in"])
+        w, h = spec["rect_in"]
+        return a * b, c.rect_equivalent_diameter(a, b), f'{w}x{h}"'
+    if "rect_mm" in spec:
+        a, b = (x / 1000 for x in spec["rect_mm"])
+        w, h = spec["rect_mm"]
+        return a * b, c.rect_equivalent_diameter(a, b), f"{w}x{h} mm"
+    raise ConfigError(f"ไม่รู้จักขนาดท่อ: {spec}")
+
+
+def _size_label(d_m, standard):
+    if standard == "inch":
+        return f'ø{round(d_m / 0.0254)}"'
+    return f"ø{round(d_m * 1000)} mm"
+
+
+def _segment(q_m3s, seg, v_min, g):
+    """คำนวณท่อหนึ่งช่วง คืน dict ผลลัพธ์"""
+    fixed = _fixed_size(seg.get("size"))
+    if fixed:
+        area, d_hyd, label = fixed
+        v = q_m3s / area
+        d_calc = None
+        source = "existing"
+    else:
+        sel = c.select_round_duct(q_m3s, v_min, g["velocity_margin"], g["duct_standard"])
+        d_hyd, v, d_calc = sel["d_m"], sel["v_actual_m_s"], sel["d_calc_m"]
+        label = _size_label(d_hyd, g["duct_standard"])
+        source = "calculated"
+    length = seg.get("length_m", 0.0)
+    k = seg.get("fittings_k", 0.0)
+    fr, fit, vp = c.duct_loss(v, d_hyd, length, k, g["friction_factor"])
+    return {
+        "q_CFM": round(c.m3s_to_cfm(q_m3s)),
+        "size": label,
+        "size_source": source,
+        "d_calc_mm": round(d_calc * 1000) if d_calc else None,
+        "d_hydraulic_mm": round(d_hyd * 1000),
+        "velocity_m_s": round(v, 2),
+        "velocity_fpm": round(v * c.FPM_PER_MS),
+        "v_min_m_s": v_min,
+        "velocity_ok": v >= v_min - 1e-9,
+        "vp_Pa": round(vp, 1),
+        "length_m": length,
+        "fittings_k": k,
+        "friction_Pa": round(fr, 1),
+        "fittings_Pa": round(fit, 1),
+        "loss_Pa": round(fr + fit, 1),
+    }
+
+
+def _expand_hoods(hoods):
+    out = []
+    for h in hoods:
+        qty = int(h.get("qty", 1))
+        for i in range(qty):
+            hh = dict(h)
+            hh.pop("qty", None)
+            if qty > 1:
+                hh["id"] = f'{h["id"]}-{i + 1:02d}'
+            out.append(hh)
+    return out
+
+
+# ---------------------------------------------------------------- main
+def design_from_config(cfg):
+    material = cfg.get("material_class", "general_industrial_dust")
+    if material not in c.TRANSPORT_VELOCITY:
+        raise ConfigError(f"material_class ต้องเป็นหนึ่งใน {list(c.TRANSPORT_VELOCITY)}")
+    v_min = cfg.get("min_transport_velocity_m_s") or c.TRANSPORT_VELOCITY[material][0]
+    g = {
+        "duct_standard": cfg.get("duct_standard", "mm"),
+        "velocity_margin": cfg.get("velocity_margin", 0.10),
+        "friction_factor": cfg.get("friction_factor", c.FRICTION_FACTOR),
+    }
+    hoods = _expand_hoods(cfg.get("hoods") or [])
+    mains = cfg.get("mains") or []
+    if not hoods:
+        raise ConfigError("ต้องมีจุดดูด (hoods) อย่างน้อย 1 จุด")
+    main_ids = [m["id"] for m in mains]
+
+    # --- ท่อเมน: ลมสะสม
+    q_by_main = {mid: 0.0 for mid in main_ids}
+    for h in hoods:
+        j = h.get("joins")
+        if mains and j not in q_by_main:
+            raise ConfigError(f'จุดดูด {h["id"]}: joins "{j}" ไม่มีในท่อเมน {main_ids}')
+        if j in q_by_main:
+            q_by_main[j] += c.cfm_to_m3s(h["cfm"])
+    main_results = []
+    q_cum = 0.0
+    for m in mains:
+        q_cum += q_by_main[m["id"]]
+        if q_cum <= 0:
+            raise ConfigError(f'ท่อเมน {m["id"]} ไม่มีลมไหลผ่าน (ยังไม่มีจุดดูดต่อเข้าก่อนหน้า)')
+        r = _segment(q_cum, m, v_min, g)
+        r["id"] = m["id"]
+        main_results.append(r)
+    loss_downstream = {}
+    acc = 0.0
+    for r in reversed(main_results):
+        acc += r["loss_Pa"]
+        loss_downstream[r["id"]] = acc
+
+    # --- จุดดูด + ท่อสาขา
+    hood_results = []
+    for h in hoods:
+        q = c.cfm_to_m3s(h["cfm"])
+        r = _segment(q, h.get("branch") or {}, v_min, g)
+        fh = h.get("hood_loss_coeff", 0.5)
+        hood_sp = (1 + fh) * r["vp_Pa"] + h.get("extra_loss_pa", 0.0)
+        path = hood_sp + r["loss_Pa"] + loss_downstream.get(h.get("joins"), 0.0)
+        hood_results.append({
+            "id": h["id"], "joins": h.get("joins"), "design_CFM": h["cfm"],
+            "branch": r, "hood_loss_coeff": fh,
+            "extra_loss_Pa": h.get("extra_loss_pa", 0.0),
+            "hood_SP_Pa": round(hood_sp, 1),
+            "path_SP_Pa": round(path, 1),
+        })
+
+    gov = max(hood_results, key=lambda x: x["path_SP_Pa"])
+    tol = cfg.get("balance_tolerance", 0.20)
+    q_total_corr = 0.0
+    for hr in hood_results:
+        ratio = hr["path_SP_Pa"] / gov["path_SP_Pa"]
+        hr["sp_ratio_to_governing"] = round(ratio, 3)
+        # ถ้าไม่ใส่ damper ลมจะไหลเข้าทางที่ต้านน้อยกว่ามากขึ้น: Q' = Q sqrt(SPgov/SP)
+        hr["flow_if_unbalanced_CFM"] = round(hr["design_CFM"] * math.sqrt(1 / ratio))
+        hr["needs_balancing"] = ratio < 1 - tol
+        q_total_corr += hr["flow_if_unbalanced_CFM"]
+
+    q_total = sum(c.cfm_to_m3s(h["cfm"]) for h in hoods)
+
+    # --- collector
+    col = cfg.get("collector", {"type": "bag_filter"})
+    ctype = col.get("type", "bag_filter")
+    collector = {"type": ctype}
+    collector_dp = 0.0
+    if "cyclone" in ctype:
+        cy = col.get("cyclone", {})
+        collector["cyclone"] = c.cyclone_design(
+            q_total, cy.get("inlet_velocity", 17.5), cfg.get("particle_density", 1500),
+            cy.get("type", "lapple"), cy.get("effective_turns", 5.5), cy.get("n_parallel", 1))
+        collector_dp += collector["cyclone"]["pressure_drop_Pa"]
+    if "bag_filter" in ctype:
+        bf = col.get("bag_filter", {})
+        collector["bag_filter"] = c.bag_filter_design(
+            q_total, bf.get("air_to_cloth_m_min", 1.2), bf.get("pressure_drop_pa", 1000),
+            bf.get("bag_diameter_mm", 160), bf.get("bag_length_m", 2.5),
+            bf.get("cartridge_area_m2"))
+        collector_dp += collector["bag_filter"]["pressure_drop_Pa"]
+    if ctype not in ("cyclone", "bag_filter", "cyclone+bag_filter", "none"):
+        raise ConfigError("collector.type ต้องเป็น cyclone, bag_filter, cyclone+bag_filter หรือ none")
+
+    # --- ท่อหลัง collector -> blower -> ปล่อง/return
+    outlet = None
+    outlet_loss = 0.0
+    if cfg.get("outlet"):
+        o = cfg["outlet"]
+        # หลัง filter เป็นลมสะอาด ไม่ต้องเช็กความเร็วขนส่ง
+        outlet = _segment(q_total, o, v_min if o.get("size") is None else 0.0, g)
+        outlet["extra_loss_Pa"] = o.get("extra_loss_pa", 0.0)
+        outlet_loss = outlet["loss_Pa"] + outlet["extra_loss_Pa"]
+
+    gov_hood_side = gov["hood_SP_Pa"] + gov["branch"]["loss_Pa"]
+    gov_main = loss_downstream.get(gov["joins"], 0.0)
+    breakdown = {
+        "hood_entry_and_table_Pa": round(gov["hood_SP_Pa"], 1),
+        "branch_duct_Pa": round(gov["branch"]["loss_Pa"], 1),
+        "main_duct_Pa": round(gov_main, 1),
+        "collector_Pa": round(collector_dp, 1),
+        "outlet_Pa": round(outlet_loss, 1),
+    }
+    total_sp = gov_hood_side + gov_main + collector_dp + outlet_loss
+    breakdown["total_Pa"] = round(total_sp, 1)
+
+    b = cfg.get("blower", {})
+    blower = c.blower_sizing(q_total, total_sp, b.get("fan_eff", 0.65),
+                             b.get("motor_eff", 0.90), b.get("safety_factor", 0.15))
+    if b.get("existing_CFM"):
+        blower["existing_CFM"] = b["existing_CFM"]
+        blower["existing_vs_required"] = round(b["existing_CFM"] / blower["airflow_CFM"], 2)
+
+    warnings = []
+    vmin_fpm = round(v_min * c.FPM_PER_MS)
+    low = {}
+    for hr in hood_results:
+        b_ = hr["branch"]
+        if not b_["velocity_ok"]:
+            low.setdefault((b_["size"], b_["velocity_fpm"]), []).append(hr["id"])
+    for (size, fpm), ids in low.items():
+        warnings.append(f'ท่อสาขา {size} ({len(ids)} จุด: {", ".join(ids)}): ความเร็ว {fpm} fpm '
+                        f'ต่ำกว่าขั้นต่ำ {vmin_fpm} fpm ฝุ่นอาจตกค้าง')
+    for r in main_results:
+        if not r["velocity_ok"]:
+            warnings.append(f'ท่อเมน {r["id"]} {r["size"]}: ความเร็ว {r["velocity_fpm"]} fpm '
+                            f'ต่ำกว่าขั้นต่ำ {vmin_fpm} fpm ฝุ่นอาจตกค้าง')
+    unbalanced = [hr["id"] for hr in hood_results if hr["needs_balancing"]]
+    if unbalanced:
+        warnings.append(f'จุดดูดที่ SP ต่ำกว่าเส้นทางหลักเกิน {int(tol * 100)}% '
+                        f'(ต้องใส่ damper หรือลดขนาดท่อสาขา): {", ".join(unbalanced)}')
+    if total_sp > 4500:
+        warnings.append(f"SP รวม {round(total_sp)} Pa สูงผิดปกติ ควรแบ่งระบบย่อยหรือทบทวนท่อ")
+
+    return {
+        "project": cfg.get("project", ""),
+        "material_class": material,
+        "min_transport_velocity_m_s": v_min,
+        "min_transport_velocity_fpm": round(v_min * c.FPM_PER_MS),
+        "n_hoods": len(hoods),
+        "total_CFM": round(c.m3s_to_cfm(q_total)),
+        "total_CFM_if_unbalanced": round(q_total_corr),
+        "governing_hood": gov["id"],
+        "hoods": hood_results,
+        "mains": main_results,
+        "collector": collector,
+        "outlet": outlet,
+        "sp_breakdown": breakdown,
+        "blower": blower,
+        "warnings": warnings,
+    }

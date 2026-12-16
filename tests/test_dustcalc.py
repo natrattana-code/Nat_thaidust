@@ -1,0 +1,126 @@
+import math
+from pathlib import Path
+
+import pytest
+
+from dustcalc import core as c
+from dustcalc.report import to_text, to_xlsx
+from dustcalc.system import ConfigError, design_from_config, load_config
+
+EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
+
+
+def test_unit_conversions():
+    assert c.m3s_to_cfm(1) == pytest.approx(2118.9)
+    assert c.cfm_to_m3s(2118.9) == pytest.approx(1)
+    assert c.velocity_pressure(20) == pytest.approx(240)
+
+
+def test_round_duct_keeps_min_velocity():
+    # 1000 CFM, v_min 15 m/s: ø8" ได้ 2865 fpm (<15 m/s) จึงต้องลดเป็น ø7"
+    sel = c.select_round_duct(c.cfm_to_m3s(1000), 15, standard="inch")
+    assert sel["d_m"] == pytest.approx(7 * 0.0254)
+    assert sel["v_actual_m_s"] >= 15
+
+
+def test_round_duct_mm_rounds_up_when_ok():
+    sel = c.select_round_duct(0.5, 15, standard="mm")
+    assert sel["d_m"] * 1000 in c.STANDARD_DUCT_MM
+    assert sel["v_actual_m_s"] >= 15
+
+
+def test_rect_equivalent_diameter_square():
+    # สี่เหลี่ยมจัตุรัสด้าน a: De ≈ 1.093a
+    assert c.rect_equivalent_diameter(1, 1) == pytest.approx(1.30 / 2 ** 0.25, rel=1e-6)
+
+
+def test_duct_loss_darcy():
+    fr, fit, vp = c.duct_loss(20, 0.2, 10, 0.5)
+    assert vp == pytest.approx(240)
+    assert fr == pytest.approx(0.025 * 50 * 240)
+    assert fit == pytest.approx(120)
+
+
+def test_cyclone_matches_skill_formula():
+    cy = c.cyclone_design(0.5, 17.5, 700, "lapple")
+    dc = math.sqrt(0.5 / 17.5 / 0.125)
+    assert cy["dimensions_mm"]["Dc_body_diameter"] == pytest.approx(dc * 1000, abs=0.1)
+    assert cy["pressure_drop_Pa"] == pytest.approx(8 * 1.2 * 17.5 ** 2 / 2, abs=0.1)
+    # 2 ลูกขนาน: พื้นที่ต่อลูกครึ่งหนึ่ง
+    cy2 = c.cyclone_design(0.5, 17.5, 700, "lapple", n_parallel=2)
+    assert cy2["dimensions_mm"]["Dc_body_diameter"] == pytest.approx(dc / math.sqrt(2) * 1000, abs=0.1)
+
+
+def test_bag_filter_area():
+    bf = c.bag_filter_design(1.0, air_to_cloth_m_min=1.2, bag_diameter_mm=160, bag_length_m=2.5)
+    assert bf["cloth_area_required_m2"] == pytest.approx(50.0)
+    assert bf["elements_required"] == math.ceil(50 / (math.pi * 0.16 * 2.5))
+
+
+def test_blower_imperial_and_si_agree():
+    b = c.blower_sizing(c.cfm_to_m3s(10000), 2000, fan_eff=0.65, safety_factor=0.0)
+    assert b["required_BHP_hp"] == pytest.approx(b["required_BHP_kW"] * 1.341, rel=0.01)
+    assert b["required_BHP_hp"] == pytest.approx(10000 * (2000 / 249) / (6356 * 0.65), rel=1e-3)
+
+
+def _simple_cfg(**kw):
+    cfg = {
+        "material_class": "general_industrial_dust",
+        "hoods": [{"id": "H1", "cfm": 800, "joins": "M1", "branch": {"length_m": 5, "fittings_k": 0.5}},
+                  {"id": "H2", "cfm": 800, "joins": "M2", "branch": {"length_m": 5, "fittings_k": 0.5}}],
+        "mains": [{"id": "M1", "length_m": 10}, {"id": "M2", "length_m": 10}],
+        "collector": {"type": "cyclone+bag_filter"},
+    }
+    cfg.update(kw)
+    return cfg
+
+
+def test_main_flow_accumulates_and_governing_path():
+    res = design_from_config(_simple_cfg())
+    assert [m["q_CFM"] for m in res["mains"]] == [800, 1600]
+    assert res["total_CFM"] == 1600
+    assert res["governing_hood"] == "H1"      # ไกลสุด ผ่านท่อเมนสองช่วง
+    bd = res["sp_breakdown"]
+    parts = sum(v for k, v in bd.items() if k != "total_Pa")
+    assert bd["total_Pa"] == pytest.approx(parts, abs=0.2)
+    assert bd["collector_Pa"] == pytest.approx(
+        res["collector"]["cyclone"]["pressure_drop_Pa"] + res["collector"]["bag_filter"]["pressure_drop_Pa"])
+
+
+def test_existing_size_flags_low_velocity():
+    cfg = _simple_cfg()
+    cfg["hoods"][0]["branch"]["size"] = {"diameter_in": 10}
+    res = design_from_config(cfg)
+    assert res["hoods"][0]["branch"]["size_source"] == "existing"
+    assert not res["hoods"][0]["branch"]["velocity_ok"]
+    assert any("H1" in w for w in res["warnings"])
+
+
+def test_qty_expands_hoods():
+    cfg = _simple_cfg()
+    cfg["hoods"][0]["qty"] = 3
+    res = design_from_config(cfg)
+    assert res["n_hoods"] == 4
+    assert {"H1-01", "H1-02", "H1-03"} <= {h["id"] for h in res["hoods"]}
+
+
+def test_bad_join_raises():
+    cfg = _simple_cfg()
+    cfg["hoods"][0]["joins"] = "X9"
+    with pytest.raises(ConfigError):
+        design_from_config(cfg)
+
+
+@pytest.mark.parametrize("name", ["site_blower1_design.yaml", "site_blower1_existing.yaml"])
+def test_examples_run_and_export(name, tmp_path):
+    res = design_from_config(load_config(EXAMPLES / name))
+    assert res["total_CFM"] == 15000
+    assert "Blower" in to_text(res)
+    out = to_xlsx(res, tmp_path / "out.xlsx")
+    assert Path(out).stat().st_size > 0
+
+
+def test_example_design_meets_velocity():
+    res = design_from_config(load_config(EXAMPLES / "site_blower1_design.yaml"))
+    assert all(h["branch"]["velocity_ok"] for h in res["hoods"])
+    assert all(m["velocity_ok"] for m in res["mains"])

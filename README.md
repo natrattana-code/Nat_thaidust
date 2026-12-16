@@ -1,0 +1,95 @@
+# Nat_thaidust — เครื่องคำนวณระบบดูดฝุ่นงานขัด
+
+ใส่รายการจุดดูด (hood/โต๊ะขัด) และ CFM แต่ละจุด แล้วโปรแกรมคำนวณให้:
+
+1. **ขนาดท่อ** สาขาและท่อเมน (เลือกขนาดมาตรฐานนิ้วหรือ mm ที่ยังได้ความเร็วขนส่งขั้นต่ำ)
+2. **Collector**: cyclone (Lapple/Stairmand), bag filter/cartridge (air-to-cloth) หรือทั้งสองแบบ
+3. **Static pressure รวม** ตามเส้นทางที่ต้านมากที่สุด พร้อมเช็ก balance ของแต่ละจุด
+4. **Blower**: CFM, SP ออกแบบ (Pa / in.wg / mmH2O), BHP และมอเตอร์ขั้นต่ำ
+5. ส่งออกเป็น **Excel (.xlsx)** มีชีตสรุป จุดดูด ท่อเมน collector และกราฟ SP breakdown
+
+สูตรตามสกิล `thaidust-system-design` (ACGIH Industrial Ventilation, Lapple/Stairmand, fan laws)
+
+> ⚠️ ผลลัพธ์เป็นค่าประมาณทางวิศวกรรมเบื้องต้น ไม่ใช่สเปกสินค้าจริง ต้องให้วิศวกรตรวจทาน
+> และเทียบกับ fan curve/รุ่นสินค้าจริงก่อนเสนอราคาหรือสั่งผลิต
+
+## ติดตั้ง
+
+```bash
+pip install -r requirements.txt      # pyyaml, openpyxl
+```
+
+## ใช้งาน
+
+```bash
+python -m dustcalc examples/site_blower1_design.yaml
+python -m dustcalc examples/site_blower1_design.yaml --xlsx ผลคำนวณ.xlsx
+python -m dustcalc examples/site_blower1_existing.yaml --json result.json
+```
+
+- `site_blower1_design.yaml` ออกแบบใหม่ ให้โปรแกรมเลือกขนาดท่อเอง
+- `site_blower1_existing.yaml` ตรวจระบบเดิม ใส่ขนาดท่อตามแบบ (`size:`) แล้วดูว่าความเร็ว/SP ผ่านไหม
+
+ตัวเลขในตัวอย่าง (15 โต๊ะ x 1,000 CFM, ความยาวท่อ, ข้องอ) เป็นค่าสมมติ ต้องแทนด้วยข้อมูลหน้างานจริง
+
+## รูปแบบไฟล์ข้อมูล (YAML)
+
+```yaml
+project: "ชื่องาน"
+material_class: general_industrial_dust  # vapor_gas_smoke | light_dry_dust | general_industrial_dust
+                                         # | heavy_moist_dust | very_heavy_dust
+particle_density: 1200     # kg/m3 (ใช้คำนวณ d50 ของ cyclone)
+duct_standard: inch        # inch | mm
+velocity_margin: 0.10      # ความเร็วออกแบบ = ขั้นต่ำ x (1 + margin)
+balance_tolerance: 0.20    # จุดที่ SP ต่ำกว่าเส้นทางหลักเกินนี้ จะถูกเตือนให้ใส่ damper
+
+hoods:                     # จุดดูด
+  - id: T1
+    cfm: 1000
+    qty: 5                 # (ไม่บังคับ) จุดที่เหมือนกันหลายจุด
+    joins: M1              # เข้าท่อเมนช่วงไหน
+    hood_loss_coeff: 0.5   # Fh: 0.25 ปากบาน, 0.5-1.0 ปากตรง/สี่เหลี่ยม
+    extra_loss_pa: 125     # (ไม่บังคับ) grille/plenum ของโต๊ะ downdraft
+    branch: {length_m: 4, fittings_k: 0.85}
+    # branch: {..., size: {diameter_in: 8}}   ใส่เมื่อต้องการใช้ขนาดท่อเดิม
+
+mains:                     # ท่อเมน เรียงจากปลายไกลสุด -> collector
+  - {id: M1, length_m: 12, fittings_k: 0.0}
+  - {id: M2, length_m: 15, fittings_k: 0.7, size: {rect_in: [40, 16]}}  # ท่อสี่เหลี่ยมเดิม
+
+collector:
+  type: bag_filter         # cyclone | bag_filter | cyclone+bag_filter | none
+  cyclone: {type: lapple, inlet_velocity: 17.5, n_parallel: 1}
+  bag_filter: {air_to_cloth_m_min: 1.0, pressure_drop_pa: 1000,
+               bag_diameter_mm: 160, bag_length_m: 2.5}   # หรือ cartridge_area_m2: 20
+
+outlet: {length_m: 8, fittings_k: 0.6, extra_loss_pa: 50}  # ท่อหลัง collector/ปล่อง/return
+
+blower: {fan_eff: 0.65, motor_eff: 0.90, safety_factor: 0.15, existing_CFM: 15000}
+```
+
+ขนาดท่อที่ใส่เองได้: `diameter_in`, `diameter_mm`, `rect_in: [w, h]`, `rect_mm: [w, h]`
+(ท่อสี่เหลี่ยมใช้เส้นผ่านศูนย์กลางเทียบเท่า De = 1.30(ab)^0.625/(a+b)^0.25 สำหรับ friction)
+
+## วิธีคำนวณโดยย่อ
+
+| ส่วน | สูตร |
+|---|---|
+| ความเร็วขนส่งขั้นต่ำ | ตาราง ACGIH ตามชนิดฝุ่น (ฝุ่นขัด/พลาสติก = class 3, 15 m/s ≈ 2,950 fpm) |
+| ขนาดท่อ | D = √(4Q/πV) ปัดเป็นขนาดมาตรฐาน ถ้าปัดขึ้นแล้วความเร็วต่ำกว่าขั้นต่ำ ใช้ขนาดเล็กลงหนึ่งขั้น |
+| Hood | SP = (1 + Fh)·VP + grille/plenum |
+| ท่อ | Darcy-Weisbach λ(L/D)·VP + ΣK·VP, λ = 0.025 |
+| Cyclone | Dc = √(Q/Vi/k), ΔP = K·VP_inlet (Lapple K=8, Stairmand K=6.4), d50 ตาม Lapple |
+| Bag filter | พื้นที่ผ้า = Q / (air-to-cloth) |
+| SP รวม | เส้นทางจุดดูดที่ต้านมากสุด + collector + ท่อขาออก |
+| Blower | BHP = CFM × SP(in.wg) / (6356 × η_fan), มอเตอร์ = BHP / η_motor, เผื่อ SP 15% |
+| Balance | ถ้า SP เส้นทางใดต่ำกว่าเส้นหลัก > 20% ต้องใส่ damper; ลมจริงถ้าไม่ปรับ ≈ Q·√(SPหลัก/SP) |
+
+ข้อจำกัดรุ่นนี้: ท่อเมนเป็นเส้นเดียว (ยังไม่รองรับท่อเมนแตกกิ่ง), ไม่รวมความสูงจากระดับน้ำทะเล/อุณหภูมิ
+
+## ทดสอบ
+
+```bash
+pip install pytest
+python -m pytest
+```

@@ -1,0 +1,30 @@
+# ตัวอย่าง: ตรวจระบบเดิม Blower 1 ด้วยขนาดท่อตามแบบ (อ่านจากแบบ ยังไม่ยืนยัน)
+#   ท่อสาขา ø8", header 16x16 -> 40x16 -> 50x20, Blower เดิม 15,000 CFM
+# ใส่ size ให้ช่วงไหน โปรแกรมจะใช้ขนาดนั้นแทนการคำนวณ แล้วเช็กความเร็ว/SP
+project: "ห้องขัดพลาสติก Blower 1 — ตรวจท่อเดิม (ค่าสมมติ)"
+material_class: general_industrial_dust
+particle_density: 1200
+duct_standard: inch
+balance_tolerance: 0.20
+
+hoods:
+  - {id: T-A, qty: 5, cfm: 1000, joins: M1, hood_loss_coeff: 0.5, extra_loss_pa: 125,
+     branch: {length_m: 4, fittings_k: 0.85, size: {diameter_in: 8}}}
+  - {id: T-B, qty: 5, cfm: 1000, joins: M2, hood_loss_coeff: 0.5, extra_loss_pa: 125,
+     branch: {length_m: 4, fittings_k: 0.85, size: {diameter_in: 8}}}
+  - {id: T-C, qty: 5, cfm: 1000, joins: M3, hood_loss_coeff: 0.5, extra_loss_pa: 125,
+     branch: {length_m: 4, fittings_k: 0.85, size: {diameter_in: 8}}}
+
+mains:
+  - {id: M1, length_m: 12, fittings_k: 0.0, size: {rect_in: [16, 16]}}
+  - {id: M2, length_m: 12, fittings_k: 0.0, size: {rect_in: [40, 16]}}
+  - {id: M3, length_m: 15, fittings_k: 0.7, size: {rect_in: [50, 20]}}
+
+collector:
+  type: bag_filter
+  bag_filter: {air_to_cloth_m_min: 1.0, pressure_drop_pa: 1000}
+
+outlet: {length_m: 8, fittings_k: 0.6, extra_loss_pa: 50, size: {rect_in: [48, 30]}}
+
+blower:
+  existing_CFM: 15000
