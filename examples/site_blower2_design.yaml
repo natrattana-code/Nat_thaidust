@@ -3,7 +3,7 @@
 # 45 โต๊ะใหม่แบบโต๊ะตัวอย่าง ดูด 2 จุดต่อโต๊ะ ~2,955 m³/h (รวม ~132,975 m³/h): 5 แถว แถวไกลสุดเป็นโต๊ะเดี่ยว 5 ตำแหน่ง แถวอื่นตำแหน่งละ 2 โต๊ะ
 # ท่อเมน 2 เส้น (X ฝั่งซ้าย, Y ฝั่งขวา) วิ่งแยกกันจนถึง Blower 2
 # ค่าสมมติ: hood หลัง 500x300 @2.7 m/s + ช่องบนโต๊ะ 800x400 @1.3 m/s ท่อ ø150 ทั้งคู่ รวมใต้โต๊ะ
-#   แล้วขึ้นท่อเหนือศีรษะ (สูง ~2.7 m สมมติ) ท่อรวมโต๊ะยาว 3.2 m ΣK 1.2 ขนาดให้โปรแกรมคิด,
+#   แล้วขึ้นท่อเหนือศีรษะ (สูง ~2.7 m สมมติ) ท่อรวมโต๊ะ ø250 ยาว 3.2 m ΣK 1.2,
 #   ช่วงลงไป blower เพิ่ม 2.5 m + ข้องอ 1 ตัว (ยังไม่รู้ความสูงฝ้า/ตำแหน่ง blower), grille+plenum โต๊ะ 125 Pa,
 #   ท่อ return ไป FAG 48x30 x3 ยาว ~20 m (อ่านขนาดจากแบบไม่ชัด ให้โปรแกรมคิดที่ 12 m/s), ΣK ของข้อต่อทั้งหมด
 project: "ห้อง Dry Sanding Blower 2 — ออกแบบท่อใหม่ โต๊ะใหม่ดูด 2 จุด ~2,955 m³/h ท่อเหนือศีรษะ (ความยาวจากแบบชั้น 3)"
@@ -112,75 +112,75 @@ mains:
   - {id: R1L3, to: X1, length_m: 0.8, fittings_k: 0.5}
   - {id: R1R1, to: R1R2, length_m: 3.0, fittings_k: 0.1}
   - {id: R1R2, to: Y1, length_m: 1.3, fittings_k: 0.5}
-  - {id: T1L1up, to: R1L1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T1L2up, to: R1L2, length_m: 3.2, fittings_k: 1.2}
-  - {id: T1L3up, to: R1L3, length_m: 3.2, fittings_k: 1.2}
-  - {id: T1R1up, to: R1R1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T1R2up, to: R1R2, length_m: 3.2, fittings_k: 1.2}
+  - {id: T1L1up, to: R1L1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T1L2up, to: R1L2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T1L3up, to: R1L3, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T1R1up, to: R1R1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T1R2up, to: R1R2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
   # แถว 2: ซ้าย 3 ตำแหน่งเข้าเมน X, ขวา 2 ตำแหน่งเข้าเมน Y
   - {id: R2L1, to: R2L2, length_m: 2.9, fittings_k: 0.1}
   - {id: R2L2, to: R2L3, length_m: 3.0, fittings_k: 0.1}
   - {id: R2L3, to: X2, length_m: 0.8, fittings_k: 0.5}
   - {id: R2R1, to: R2R2, length_m: 3.0, fittings_k: 0.1}
   - {id: R2R2, to: Y2, length_m: 1.3, fittings_k: 0.5}
-  - {id: T2L1-1up, to: R2L1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T2L1-2up, to: R2L1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T2L2-1up, to: R2L2, length_m: 3.2, fittings_k: 1.2}
-  - {id: T2L2-2up, to: R2L2, length_m: 3.2, fittings_k: 1.2}
-  - {id: T2L3-1up, to: R2L3, length_m: 3.2, fittings_k: 1.2}
-  - {id: T2L3-2up, to: R2L3, length_m: 3.2, fittings_k: 1.2}
-  - {id: T2R1-1up, to: R2R1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T2R1-2up, to: R2R1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T2R2-1up, to: R2R2, length_m: 3.2, fittings_k: 1.2}
-  - {id: T2R2-2up, to: R2R2, length_m: 3.2, fittings_k: 1.2}
+  - {id: T2L1-1up, to: R2L1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T2L1-2up, to: R2L1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T2L2-1up, to: R2L2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T2L2-2up, to: R2L2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T2L3-1up, to: R2L3, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T2L3-2up, to: R2L3, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T2R1-1up, to: R2R1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T2R1-2up, to: R2R1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T2R2-1up, to: R2R2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T2R2-2up, to: R2R2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
   # แถว 3: ซ้าย 3 ตำแหน่งเข้าเมน X, ขวา 2 ตำแหน่งเข้าเมน Y
   - {id: R3L1, to: R3L2, length_m: 2.9, fittings_k: 0.1}
   - {id: R3L2, to: R3L3, length_m: 3.0, fittings_k: 0.1}
   - {id: R3L3, to: X3, length_m: 0.8, fittings_k: 0.5}
   - {id: R3R1, to: R3R2, length_m: 3.0, fittings_k: 0.1}
   - {id: R3R2, to: Y3, length_m: 1.3, fittings_k: 0.5}
-  - {id: T3L1-1up, to: R3L1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T3L1-2up, to: R3L1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T3L2-1up, to: R3L2, length_m: 3.2, fittings_k: 1.2}
-  - {id: T3L2-2up, to: R3L2, length_m: 3.2, fittings_k: 1.2}
-  - {id: T3L3-1up, to: R3L3, length_m: 3.2, fittings_k: 1.2}
-  - {id: T3L3-2up, to: R3L3, length_m: 3.2, fittings_k: 1.2}
-  - {id: T3R1-1up, to: R3R1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T3R1-2up, to: R3R1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T3R2-1up, to: R3R2, length_m: 3.2, fittings_k: 1.2}
-  - {id: T3R2-2up, to: R3R2, length_m: 3.2, fittings_k: 1.2}
+  - {id: T3L1-1up, to: R3L1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T3L1-2up, to: R3L1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T3L2-1up, to: R3L2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T3L2-2up, to: R3L2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T3L3-1up, to: R3L3, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T3L3-2up, to: R3L3, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T3R1-1up, to: R3R1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T3R1-2up, to: R3R1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T3R2-1up, to: R3R2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T3R2-2up, to: R3R2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
   # แถว 4: ซ้าย 3 ตำแหน่งเข้าเมน X, ขวา 2 ตำแหน่งเข้าเมน Y
   - {id: R4L1, to: R4L2, length_m: 2.9, fittings_k: 0.1}
   - {id: R4L2, to: R4L3, length_m: 3.0, fittings_k: 0.1}
   - {id: R4L3, to: X4, length_m: 0.8, fittings_k: 0.5}
   - {id: R4R1, to: R4R2, length_m: 3.0, fittings_k: 0.1}
   - {id: R4R2, to: Y4, length_m: 1.3, fittings_k: 0.5}
-  - {id: T4L1-1up, to: R4L1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T4L1-2up, to: R4L1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T4L2-1up, to: R4L2, length_m: 3.2, fittings_k: 1.2}
-  - {id: T4L2-2up, to: R4L2, length_m: 3.2, fittings_k: 1.2}
-  - {id: T4L3-1up, to: R4L3, length_m: 3.2, fittings_k: 1.2}
-  - {id: T4L3-2up, to: R4L3, length_m: 3.2, fittings_k: 1.2}
-  - {id: T4R1-1up, to: R4R1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T4R1-2up, to: R4R1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T4R2-1up, to: R4R2, length_m: 3.2, fittings_k: 1.2}
-  - {id: T4R2-2up, to: R4R2, length_m: 3.2, fittings_k: 1.2}
+  - {id: T4L1-1up, to: R4L1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T4L1-2up, to: R4L1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T4L2-1up, to: R4L2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T4L2-2up, to: R4L2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T4L3-1up, to: R4L3, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T4L3-2up, to: R4L3, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T4R1-1up, to: R4R1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T4R1-2up, to: R4R1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T4R2-1up, to: R4R2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T4R2-2up, to: R4R2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
   # แถว 5: ซ้าย 3 ตำแหน่งเข้าเมน X, ขวา 2 ตำแหน่งเข้าเมน Y
   - {id: R5L1, to: R5L2, length_m: 2.9, fittings_k: 0.1}
   - {id: R5L2, to: R5L3, length_m: 3.0, fittings_k: 0.1}
   - {id: R5L3, to: X5, length_m: 0.8, fittings_k: 0.5}
   - {id: R5R1, to: R5R2, length_m: 3.0, fittings_k: 0.1}
   - {id: R5R2, to: Y5, length_m: 1.3, fittings_k: 0.5}
-  - {id: T5L1-1up, to: R5L1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T5L1-2up, to: R5L1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T5L2-1up, to: R5L2, length_m: 3.2, fittings_k: 1.2}
-  - {id: T5L2-2up, to: R5L2, length_m: 3.2, fittings_k: 1.2}
-  - {id: T5L3-1up, to: R5L3, length_m: 3.2, fittings_k: 1.2}
-  - {id: T5L3-2up, to: R5L3, length_m: 3.2, fittings_k: 1.2}
-  - {id: T5R1-1up, to: R5R1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T5R1-2up, to: R5R1, length_m: 3.2, fittings_k: 1.2}
-  - {id: T5R2-1up, to: R5R2, length_m: 3.2, fittings_k: 1.2}
-  - {id: T5R2-2up, to: R5R2, length_m: 3.2, fittings_k: 1.2}
+  - {id: T5L1-1up, to: R5L1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T5L1-2up, to: R5L1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T5L2-1up, to: R5L2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T5L2-2up, to: R5L2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T5L3-1up, to: R5L3, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T5L3-2up, to: R5L3, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T5R1-1up, to: R5R1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T5R1-2up, to: R5R1, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T5R2-1up, to: R5R2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
+  - {id: T5R2-2up, to: R5R2, length_m: 3.2, fittings_k: 1.2, size: {diameter_mm: 250}}
   # เมน X (ซ้าย 27 โต๊ะ 13,500 CFM) เส้น 10x10 -> 44x14 แล้ว 48x14 ไป Blower 2 (~26 m, ข้องอ 2)
   - {id: X1, to: X2, length_m: 3.8, fittings_k: 0.0}
   - {id: X2, to: X3, length_m: 3.7, fittings_k: 0.0}

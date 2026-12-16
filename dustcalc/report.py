@@ -32,7 +32,7 @@ MAIN_HEADERS = ["ท่อ", "ไหลไป", "m³/h", "CFM", "ขนาด", 
 def _main_rows(res):
     for m in res["mains"]:
         yield [m["id"], m["to"] or "collector", m["q_m3_h"], m["q_CFM"], m["size"],
-               "เดิม" if m["size_source"] == "existing" else "คำนวณ",
+               "กำหนด" if m["size_source"] == "existing" else "คำนวณ",
                m["velocity_m_s"], m["velocity_fpm"], "ผ่าน" if m["velocity_ok"] else "ต่ำ", m["length_m"],
                m["fittings_k"], m["friction_Pa"], m["fittings_Pa"], m["loss_Pa"]]
 
