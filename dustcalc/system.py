@@ -70,6 +70,7 @@ def _segment(q_m3s, seg, v_min, g):
     fr, fit, vp = c.duct_loss(v, d_hyd, length, k, g["friction_factor"])
     return {
         "q_CFM": round(c.m3s_to_cfm(q_m3s)),
+        "q_m3_h": round(q_m3s * 3600),
         "size": label,
         "size_source": source,
         "d_calc_mm": round(d_calc * 1000) if d_calc else None,
@@ -117,28 +118,49 @@ def design_from_config(cfg):
         raise ConfigError("ต้องมีจุดดูด (hoods) อย่างน้อย 1 จุด")
     main_ids = [m["id"] for m in mains]
 
-    # --- ท่อเมน: ลมสะสม
+    # --- ท่อเมน/ท่อรวม: โครงสร้างแบบต้นไม้
+    # ถ้าไม่มีช่วงไหนระบุ `to` จะต่อกันเป็นเส้นเดียวตามลำดับ (ช่วงสุดท้ายเข้า collector)
+    # ถ้าระบุ `to` ให้ใช้ id ของช่วงที่ไหลไปหา, ไม่ระบุ/null = เข้า collector
+    explicit = any("to" in m for m in mains)
+    down = {}
+    for i, m in enumerate(mains):
+        if explicit:
+            down[m["id"]] = m.get("to")
+        else:
+            down[m["id"]] = mains[i + 1]["id"] if i + 1 < len(mains) else None
+    for mid, nxt in down.items():
+        if nxt is not None and nxt not in down:
+            raise ConfigError(f'ท่อ {mid}: to "{nxt}" ไม่มีในรายการท่อ')
+
+    def path(mid):
+        seen = []
+        while mid is not None:
+            if mid in seen:
+                raise ConfigError(f"ท่อวนเป็นวง: {' -> '.join(seen + [mid])}")
+            seen.append(mid)
+            mid = down[mid]
+        return seen
+
+    paths = {mid: path(mid) for mid in main_ids}
     q_by_main = {mid: 0.0 for mid in main_ids}
     for h in hoods:
         j = h.get("joins")
         if mains and j not in q_by_main:
             raise ConfigError(f'จุดดูด {h["id"]}: joins "{j}" ไม่มีในท่อเมน {main_ids}')
         if j in q_by_main:
-            q_by_main[j] += c.cfm_to_m3s(h["cfm"])
+            for mid in paths[j]:
+                q_by_main[mid] += c.cfm_to_m3s(h["cfm"])
     main_results = []
-    q_cum = 0.0
     for m in mains:
-        q_cum += q_by_main[m["id"]]
-        if q_cum <= 0:
-            raise ConfigError(f'ท่อเมน {m["id"]} ไม่มีลมไหลผ่าน (ยังไม่มีจุดดูดต่อเข้าก่อนหน้า)')
-        r = _segment(q_cum, m, v_min, g)
+        q = q_by_main[m["id"]]
+        if q <= 0:
+            raise ConfigError(f'ท่อ {m["id"]} ไม่มีลมไหลผ่าน (ยังไม่มีจุดดูดต่อเข้าก่อนหน้า)')
+        r = _segment(q, m, v_min, g)
         r["id"] = m["id"]
+        r["to"] = down[m["id"]]
         main_results.append(r)
-    loss_downstream = {}
-    acc = 0.0
-    for r in reversed(main_results):
-        acc += r["loss_Pa"]
-        loss_downstream[r["id"]] = acc
+    loss_by_id = {r["id"]: r["loss_Pa"] for r in main_results}
+    loss_downstream = {mid: sum(loss_by_id[x] for x in paths[mid]) for mid in main_ids}
 
     # --- จุดดูด + ท่อสาขา
     hood_results = []
@@ -150,6 +172,7 @@ def design_from_config(cfg):
         path = hood_sp + r["loss_Pa"] + loss_downstream.get(h.get("joins"), 0.0)
         hood_results.append({
             "id": h["id"], "joins": h.get("joins"), "design_CFM": h["cfm"],
+            "design_m3_h": round(q * 3600),
             "branch": r, "hood_loss_coeff": fh,
             "extra_loss_Pa": h.get("extra_loss_pa", 0.0),
             "hood_SP_Pa": round(hood_sp, 1),
@@ -204,7 +227,10 @@ def design_from_config(cfg):
     if cfg.get("outlet"):
         o = cfg["outlet"]
         # หลัง filter เป็นลมสะอาด ไม่ต้องเช็กความเร็วขนส่ง
-        outlet = _segment(q_total, o, v_min if o.get("size") is None else 0.0, g)
+        n_par = int(o.get("parallel", 1))
+        v_out = o.get("design_velocity_m_s", v_min) if o.get("size") is None else 0.0
+        outlet = _segment(q_total / n_par, o, v_out, g)
+        outlet["parallel"] = n_par
         outlet["extra_loss_Pa"] = o.get("extra_loss_pa", 0.0)
         outlet_loss = outlet["loss_Pa"] + outlet["extra_loss_Pa"]
 
@@ -233,14 +259,15 @@ def design_from_config(cfg):
     for hr in hood_results:
         b_ = hr["branch"]
         if not b_["velocity_ok"]:
-            low.setdefault((b_["size"], b_["velocity_fpm"]), []).append(hr["id"])
-    for (size, fpm), ids in low.items():
-        warnings.append(f'ท่อสาขา {size} ({len(ids)} จุด: {", ".join(ids)}): ความเร็ว {fpm} fpm '
-                        f'ต่ำกว่าขั้นต่ำ {vmin_fpm} fpm ฝุ่นอาจตกค้าง')
+            low.setdefault((b_["size"], b_["velocity_m_s"], b_["velocity_fpm"]), []).append(hr["id"])
+    for (size, vms, fpm), ids in low.items():
+        warnings.append(f'ท่อสาขา {size} ({len(ids)} จุด: {", ".join(ids)}): ความเร็ว {vms} m/s '
+                        f'({fpm} fpm) ต่ำกว่าขั้นต่ำ {v_min} m/s ({vmin_fpm} fpm) ฝุ่นอาจตกค้าง')
     for r in main_results:
         if not r["velocity_ok"]:
-            warnings.append(f'ท่อเมน {r["id"]} {r["size"]}: ความเร็ว {r["velocity_fpm"]} fpm '
-                            f'ต่ำกว่าขั้นต่ำ {vmin_fpm} fpm ฝุ่นอาจตกค้าง')
+            warnings.append(f'ท่อ {r["id"]} {r["size"]}: ความเร็ว {r["velocity_m_s"]} m/s '
+                            f'({r["velocity_fpm"]} fpm) ต่ำกว่าขั้นต่ำ {v_min} m/s ({vmin_fpm} fpm) '
+                            f'ฝุ่นอาจตกค้าง')
     unbalanced = [hr["id"] for hr in hood_results if hr["needs_balancing"]]
     if unbalanced:
         warnings.append(f'จุดดูดที่ SP ต่ำกว่าเส้นทางหลักเกิน {int(tol * 100)}% '
@@ -255,6 +282,7 @@ def design_from_config(cfg):
         "min_transport_velocity_fpm": round(v_min * c.FPM_PER_MS),
         "n_hoods": len(hoods),
         "total_CFM": round(c.m3s_to_cfm(q_total)),
+        "total_m3_h": round(q_total * 3600),
         "total_CFM_if_unbalanced": round(q_total_corr),
         "governing_hood": gov["id"],
         "hoods": hood_results,

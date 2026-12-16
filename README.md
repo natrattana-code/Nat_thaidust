@@ -27,9 +27,11 @@ python -m dustcalc examples/site_blower1_design.yaml --xlsx ผลคำนว�
 python -m dustcalc examples/site_blower1_existing.yaml --json result.json
 ```
 
-- `site_blower1_design.yaml` ออกแบบใหม่ ให้โปรแกรมเลือกขนาดท่อเอง
-- `site_blower1_existing.yaml` ตรวจระบบเดิม ใส่ขนาดท่อตามแบบ (`size:`) แล้วดูว่าความเร็ว/SP ผ่านไหม
-- `site_blower2_design.yaml` ห้อง Dry Sanding 45 hood x 500 CFM = 22,500 CFM (ย่อท่อเมน 2 เส้นเป็นเส้นเดียว)
+ตัวอย่างไซต์ (ความยาวท่อวัดจากแบบ LAY-OUT DUCT EXHAUST ROUTE AT 3RD FLOOR PLAN):
+
+- `site_blower1_existing.yaml` / `site_blower1_design.yaml` ห้อง Sanding 30 โต๊ะ x 500 CFM ตรวจท่อเดิม / ออกแบบท่อใหม่
+- `site_blower2_existing.yaml` / `site_blower2_design.yaml` ห้อง Dry Sanding 45 โต๊ะ x 500 CFM
+  ท่อเมน 2 เส้น (X, Y) แยกกันเข้า Blower 2
 
 จำนวน hood และ CFM อ่านจากแบบ (ยังไม่ยืนยัน) ส่วนความยาวท่อและข้องอเป็นค่าสมมติ ต้องแทนด้วยข้อมูลหน้างานจริง
 
@@ -54,9 +56,12 @@ hoods:                     # จุดดูด
     branch: {length_m: 4, fittings_k: 0.85}
     # branch: {..., size: {diameter_in: 8}}   ใส่เมื่อต้องการใช้ขนาดท่อเดิม
 
-mains:                     # ท่อเมน เรียงจากปลายไกลสุด -> collector
-  - {id: M1, length_m: 12, fittings_k: 0.0}
-  - {id: M2, length_m: 15, fittings_k: 0.7, size: {rect_in: [40, 16]}}  # ท่อสี่เหลี่ยมเดิม
+mains:                     # ท่อรวม/ท่อเมน
+  # แบบง่าย: ไม่ใส่ `to` เลย = ต่อกันเป็นเส้นเดียวตามลำดับ ช่วงสุดท้ายเข้า collector
+  # แบบแตกกิ่ง: ใส่ `to` ทุกช่วง = id ของช่วงที่ไหลไปหา, null = เข้า collector
+  - {id: R1L1, to: M1, length_m: 3.0, fittings_k: 0.1}                    # ท่อรวมรายแถว
+  - {id: M1, to: M2, length_m: 12, fittings_k: 0.0}
+  - {id: M2, to: null, length_m: 15, fittings_k: 0.7, size: {rect_in: [40, 16]}}  # ท่อสี่เหลี่ยมเดิม
 
 collector:
   type: cartridge          # cyclone | cartridge | bag_filter | cyclone+cartridge | cyclone+bag_filter | none
@@ -66,7 +71,9 @@ collector:
   bag_filter: {air_to_cloth_m_min: 1.0, pressure_drop_pa: 1000,
                bag_diameter_mm: 160, bag_length_m: 2.5}
 
-outlet: {length_m: 8, fittings_k: 0.6, extra_loss_pa: 50}  # ท่อหลัง collector/ปล่อง/return
+outlet: {length_m: 8, fittings_k: 0.6, extra_loss_pa: 50,  # ท่อหลัง collector/ปล่อง/return
+         parallel: 2,                  # (ไม่บังคับ) แยกกี่เส้น แต่ละเส้นรับลม Q/n
+         design_velocity_m_s: 12}      # (ไม่บังคับ) ความเร็วออกแบบเมื่อไม่ใส่ size (ลมสะอาด)
 
 blower: {fan_eff: 0.65, motor_eff: 0.90, safety_factor: 0.15, existing_CFM: 15000}
 ```
@@ -85,7 +92,7 @@ blower: {fan_eff: 0.65, motor_eff: 0.90, safety_factor: 0.15, existing_CFM: 1500
 | Cyclone | Dc = √(Q/Vi/k), ΔP = K·VP_inlet (Lapple K=8, Stairmand K=6.4), d50 ตาม Lapple |
 | Cartridge | จำนวนลูก = ⌈ Q[m³/min] / air-to-cloth / พื้นที่ต่อลูก ⌉ ค่าเริ่มต้น 0.6 m/min (≈2.0 fpm), 20 m²/ลูก, ΔP 1,000 Pa |
 | Bag filter | พื้นที่ผ้า = Q / (air-to-cloth) |
-| SP รวม | เส้นทางจุดดูดที่ต้านมากสุด + collector + ท่อขาออก |
+| SP รวม | เส้นทางจุดดูดที่ต้านมากสุด (hood → ท่อย่อย → ท่อรวม → ท่อเมน) + collector + ท่อขาออก |
 | Blower | BHP = CFM × SP(in.wg) / (6356 × η_fan), มอเตอร์ = BHP / η_motor, เผื่อ SP 15% |
 | Balance | ถ้า SP เส้นทางใดต่ำกว่าเส้นหลัก > 20% ต้องใส่ damper; ลมจริงถ้าไม่ปรับ ≈ Q·√(SPหลัก/SP) |
 
@@ -98,7 +105,9 @@ blower: {fan_eff: 0.65, motor_eff: 0.90, safety_factor: 0.15, existing_CFM: 1500
 
 ควรยืนยันค่ากับผู้ผลิต cartridge ที่จะใช้จริง โปรแกรมแสดงจำนวนลูกที่ 0.8 m/min เทียบไว้ด้วย
 
-ข้อจำกัดรุ่นนี้: ท่อเมนเป็นเส้นเดียว (ยังไม่รองรับท่อเมนแตกกิ่ง), ไม่รวมความสูงจากระดับน้ำทะเล/อุณหภูมิ
+ผลแสดงเป็น m³/h และ m/s เป็นหลัก พร้อม CFM/fpm กำกับ
+
+ข้อจำกัดรุ่นนี้: ไม่รวมความสูงจากระดับน้ำทะเล/อุณหภูมิ, ค่า K ของข้อต่อต้องใส่เอง
 
 ## ทดสอบ
 

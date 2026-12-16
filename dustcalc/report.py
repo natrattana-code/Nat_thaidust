@@ -17,29 +17,30 @@ def _table(headers, rows):
 def _hood_rows(res):
     for h in res["hoods"]:
         b = h["branch"]
-        yield [h["id"], h["joins"], h["design_CFM"], b["size"], b["velocity_fpm"],
+        yield [h["id"], h["joins"], h["design_m3_h"], h["design_CFM"], b["size"], b["velocity_m_s"],
                "ผ่าน" if b["velocity_ok"] else "ต่ำ", h["hood_SP_Pa"], b["loss_Pa"],
                h["path_SP_Pa"], h["sp_ratio_to_governing"],
                "ต้องปรับ" if h["needs_balancing"] else "-"]
 
 
-HOOD_HEADERS = ["จุดดูด", "เข้าท่อเมน", "CFM", "ท่อสาขา", "fpm", "ความเร็ว",
+HOOD_HEADERS = ["จุดดูด", "เข้าท่อ", "m³/h", "CFM", "ท่อสาขา", "m/s", "ความเร็ว",
                 "SP hood (Pa)", "SP ท่อสาขา (Pa)", "SP สะสมถึง collector (Pa)", "สัดส่วน SP", "balance"]
-MAIN_HEADERS = ["ท่อเมน", "CFM สะสม", "ขนาด", "ที่มา", "fpm", "ความเร็ว", "ยาว (m)",
+MAIN_HEADERS = ["ท่อ", "ไหลไป", "m³/h", "CFM", "ขนาด", "ที่มา", "m/s", "fpm", "ความเร็ว", "ยาว (m)",
                 "ΣK", "friction (Pa)", "fittings (Pa)", "รวม (Pa)"]
 
 
 def _main_rows(res):
     for m in res["mains"]:
-        yield [m["id"], m["q_CFM"], m["size"], "เดิม" if m["size_source"] == "existing" else "คำนวณ",
-               m["velocity_fpm"], "ผ่าน" if m["velocity_ok"] else "ต่ำ", m["length_m"],
+        yield [m["id"], m["to"] or "collector", m["q_m3_h"], m["q_CFM"], m["size"],
+               "เดิม" if m["size_source"] == "existing" else "คำนวณ",
+               m["velocity_m_s"], m["velocity_fpm"], "ผ่าน" if m["velocity_ok"] else "ต่ำ", m["length_m"],
                m["fittings_k"], m["friction_Pa"], m["fittings_Pa"], m["loss_Pa"]]
 
 
 BREAKDOWN_TH = {
     "hood_entry_and_table_Pa": "Hood/โต๊ะ (entry + accel + grille)",
-    "branch_duct_Pa": "ท่อสาขา (จุดที่ไกลสุด)",
-    "main_duct_Pa": "ท่อเมน",
+    "branch_duct_Pa": "ท่อย่อยจาก hood",
+    "main_duct_Pa": "ท่อรวมรายแถว + ท่อเมน",
     "collector_Pa": "Collector (cyclone/filter)",
     "outlet_Pa": "ท่อหลัง collector / ปล่อง / return",
     "total_Pa": "รวม (ก่อน safety factor)",
@@ -91,8 +92,8 @@ def collector_rows(res):
 def blower_rows(res):
     b = res["blower"]
     rows = [
-        ["ปริมาณลมรวม (CFM)", b["airflow_CFM"]],
         ["ปริมาณลมรวม (m³/h)", b["airflow_m3_h"]],
+        ["ปริมาณลมรวม (CFM)", b["airflow_CFM"]],
         ["SP ระบบ (Pa)", b["system_SP_Pa"]],
         ["Safety factor", b["safety_factor"]],
         ["SP ออกแบบ (Pa)", b["design_SP_Pa"]],
@@ -115,12 +116,12 @@ def to_text(res):
     o.append(f'=== {res["project"]} ===')
     o.append(f'ชนิดฝุ่น: {res["material_class"]}  ความเร็วขนส่งขั้นต่ำ '
              f'{res["min_transport_velocity_m_s"]} m/s ({res["min_transport_velocity_fpm"]} fpm)')
-    o.append(f'จุดดูด {res["n_hoods"]} จุด  ลมรวม {res["total_CFM"]} CFM  '
+    o.append(f'จุดดูด {res["n_hoods"]} จุด  ลมรวม {res["total_m3_h"]} m³/h ({res["total_CFM"]} CFM)  '
              f'เส้นทางที่ SP สูงสุด: {res["governing_hood"]}')
     o.append("\n[1] จุดดูดและท่อสาขา")
     o.append(_table(HOOD_HEADERS, list(_hood_rows(res))))
     if res["mains"]:
-        o.append("\n[2] ท่อเมน (จากปลายไกลสุดไปหา collector)")
+        o.append("\n[2] ท่อรวม/ท่อเมน")
         o.append(_table(MAIN_HEADERS, list(_main_rows(res))))
     o.append("\n[3] Collector")
     o.append(_table(["ส่วน", "รายการ", "ค่า"], collector_rows(res)))
@@ -167,6 +168,7 @@ def to_xlsx(res, path):
         ["ความเร็วขนส่งขั้นต่ำ (m/s)", res["min_transport_velocity_m_s"]],
         ["ความเร็วขนส่งขั้นต่ำ (fpm)", res["min_transport_velocity_fpm"]],
         ["จำนวนจุดดูด", res["n_hoods"]],
+        ["ลมรวมออกแบบ (m³/h)", res["total_m3_h"]],
         ["ลมรวมออกแบบ (CFM)", res["total_CFM"]],
         ["ลมรวมถ้าไม่ balance (CFM)", res["total_CFM_if_unbalanced"]],
         ["เส้นทางที่ SP สูงสุด", res["governing_hood"]],
@@ -183,7 +185,7 @@ def to_xlsx(res, path):
 
     sheet(wb, "จุดดูด", HOOD_HEADERS, _hood_rows(res))
     if res["mains"]:
-        sheet(wb, "ท่อเมน", MAIN_HEADERS, _main_rows(res))
+        sheet(wb, "ท่อรวม-ท่อเมน", MAIN_HEADERS, _main_rows(res))
     sheet(wb, "Collector", ["ส่วน", "รายการ", "ค่า"], collector_rows(res))
 
     ws = sheet(wb, "SP breakdown", ["ส่วน", "Pa", "in.wg"],

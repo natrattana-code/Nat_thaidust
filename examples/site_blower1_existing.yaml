@@ -1,36 +1,61 @@
-# ตัวอย่าง: ตรวจระบบเดิม Blower 1 ด้วยขนาดท่อตามแบบ (อ่านจากแบบ ยังไม่ยืนยัน)
-#   30 โต๊ะ x 500 CFM (ตำแหน่งคู่ = โต๊ะ 2 ตัวหันหลังชนกัน), ท่อสาขา ø8" -> ø12" -> ø16" ต่อแถว,
-#   header 16x16 -> 40x16 -> 50x20, Blower เดิม 15,000 CFM
-#   รุ่นนี้ให้โต๊ะละท่อ ø8" เข้าท่อเมนตรง (ท่อรวมรายแถว ø12"/ø16" ยังไม่ได้แยกคำนวณ)
-# ใส่ size ให้ช่วงไหน โปรแกรมจะใช้ขนาดนั้นแทนการคำนวณ แล้วเช็กความเร็ว/SP
-project: "ห้องขัดพลาสติก Blower 1 — ตรวจท่อเดิม (ค่าสมมติ)"
+# ห้อง Sanding — Blower 1 (ตรวจท่อเดิม)
+# ความยาวท่อวัดจากแบบ LAY-OUT DUCT EXHAUST ROUTE AT 3RD FLOOR PLAN (กริด 6,000 / 5,000 / 3,500 mm)
+# 30 โต๊ะ x 500 CFM: 3 แถว แต่ละแถวมี 5 ตำแหน่ง ตำแหน่งละ 2 โต๊ะหันหลังชนกัน
+# ค่าสมมติ: ท่อย่อยจาก hood ยาว 1.5 m ΣK 1.0 ขนาด ø6", grille+plenum โต๊ะ 125 Pa,
+#   ท่อขวาตำแหน่งที่ 2 ø12" (แบบไม่ได้เขียนขนาด), ΣK ของข้อต่อทั้งหมด
+project: "ห้อง Sanding Blower 1 — ตรวจท่อเดิม (ความยาวจากแบบชั้น 3)"
 material_class: general_industrial_dust
 particle_density: 1200
 duct_standard: inch
+velocity_margin: 0.10
 balance_tolerance: 0.20
 
 hoods:
-  - {id: T-A, qty: 10, cfm: 500, joins: M1, hood_loss_coeff: 0.5, extra_loss_pa: 125,
-     branch: {length_m: 4, fittings_k: 0.85, size: {diameter_in: 8}}}
-  - {id: T-B, qty: 10, cfm: 500, joins: M2, hood_loss_coeff: 0.5, extra_loss_pa: 125,
-     branch: {length_m: 4, fittings_k: 0.85, size: {diameter_in: 8}}}
-  - {id: T-C, qty: 10, cfm: 500, joins: M3, hood_loss_coeff: 0.5, extra_loss_pa: 125,
-     branch: {length_m: 4, fittings_k: 0.85, size: {diameter_in: 8}}}
+  - {id: T1L1, qty: 2, cfm: 500, joins: R1L1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T1L2, qty: 2, cfm: 500, joins: R1L2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T1L3, qty: 2, cfm: 500, joins: R1L3, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T1R1, qty: 2, cfm: 500, joins: R1R1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T1R2, qty: 2, cfm: 500, joins: R1R2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T2L1, qty: 2, cfm: 500, joins: R2L1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T2L2, qty: 2, cfm: 500, joins: R2L2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T2L3, qty: 2, cfm: 500, joins: R2L3, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T2R1, qty: 2, cfm: 500, joins: R2R1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T2R2, qty: 2, cfm: 500, joins: R2R2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T3L1, qty: 2, cfm: 500, joins: R3L1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T3L2, qty: 2, cfm: 500, joins: R3L2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T3L3, qty: 2, cfm: 500, joins: R3L3, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T3R1, qty: 2, cfm: 500, joins: R3R1, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
+  - {id: T3R2, qty: 2, cfm: 500, joins: R3R2, hood_loss_coeff: 0.5, extra_loss_pa: 125, branch: {length_m: 1.5, fittings_k: 1.0, size: {diameter_in: 6}}}
 
 mains:
-  - {id: M1, length_m: 12, fittings_k: 0.0, size: {rect_in: [16, 16]}}
-  - {id: M2, length_m: 12, fittings_k: 0.0, size: {rect_in: [40, 16]}}
-  - {id: M3, length_m: 15, fittings_k: 0.7, size: {rect_in: [50, 20]}}
+  # แถว 1: ซ้าย 3 ตำแหน่ง (ø8" -> ø12" -> ø16"), ขวา 2 ตำแหน่ง (ø8" -> ø12")
+  - {id: R1L1, to: R1L2, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 8}}
+  - {id: R1L2, to: R1L3, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 12}}
+  - {id: R1L3, to: H1, length_m: 1.6, fittings_k: 0.5, size: {diameter_in: 16}}
+  - {id: R1R1, to: R1R2, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 8}}
+  - {id: R1R2, to: H1, length_m: 1.2, fittings_k: 0.5, size: {diameter_in: 12}}
+  # แถว 2: ซ้าย 3 ตำแหน่ง (ø8" -> ø12" -> ø16"), ขวา 2 ตำแหน่ง (ø8" -> ø12")
+  - {id: R2L1, to: R2L2, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 8}}
+  - {id: R2L2, to: R2L3, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 12}}
+  - {id: R2L3, to: H2, length_m: 1.6, fittings_k: 0.5, size: {diameter_in: 16}}
+  - {id: R2R1, to: R2R2, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 8}}
+  - {id: R2R2, to: H2, length_m: 1.2, fittings_k: 0.5, size: {diameter_in: 12}}
+  # แถว 3: ซ้าย 3 ตำแหน่ง (ø8" -> ø12" -> ø16"), ขวา 2 ตำแหน่ง (ø8" -> ø12")
+  - {id: R3L1, to: R3L2, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 8}}
+  - {id: R3L2, to: R3L3, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 12}}
+  - {id: R3L3, to: H3, length_m: 1.6, fittings_k: 0.5, size: {diameter_in: 16}}
+  - {id: R3R1, to: R3R2, length_m: 3.0, fittings_k: 0.1, size: {diameter_in: 8}}
+  - {id: R3R2, to: H3, length_m: 1.2, fittings_k: 0.5, size: {diameter_in: 12}}
+  # header ไป Blower 1
+  - {id: H1, to: H2, length_m: 3.6, fittings_k: 0.0, size: {rect_in: [16, 16]}}
+  - {id: H2, to: H3, length_m: 3.7, fittings_k: 0.0, size: {rect_in: [40, 16]}}
+  - {id: H3, to: null, length_m: 3.7, fittings_k: 0.3, size: {rect_in: [50, 20]}}
 
 collector:
-  type: cartridge             # cyclone | bag_filter | cartridge | cyclone+bag_filter | cyclone+cartridge | none
-  cartridge:
-    area_per_cartridge_m2: 20 # พื้นที่กรองต่อลูก (ตามที่ลูกค้า/ผู้ผลิตกำหนด)
-    air_to_cloth_m_min: 0.6   # ≈2.0 fpm ฝุ่นขัดพลาสติกละเอียด (ดู README)
-    pressure_drop_pa: 1000    # 4 in.wg ค่าออกแบบเมื่อ cartridge เริ่มสกปรก
-    compare_air_to_cloth: [0.8]
+  type: cartridge
+  cartridge: {area_per_cartridge_m2: 20, air_to_cloth_m_min: 0.6, pressure_drop_pa: 1000,
+              compare_air_to_cloth: [0.8]}
 
-outlet: {length_m: 8, fittings_k: 0.6, extra_loss_pa: 50, size: {rect_in: [48, 30]}}
+outlet: {parallel: 2, length_m: 3, fittings_k: 0.7, extra_loss_pa: 50, size: {rect_in: [28, 28]}}
 
-blower:
-  existing_CFM: 15000
+blower: {fan_eff: 0.65, motor_eff: 0.90, safety_factor: 0.15, existing_CFM: 15000}

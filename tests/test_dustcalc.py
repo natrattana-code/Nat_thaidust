@@ -127,7 +127,8 @@ def test_bad_join_raises():
 
 @pytest.mark.parametrize("name,cfm,carts", [("site_blower1_design.yaml", 15000, 36),
                                              ("site_blower1_existing.yaml", 15000, 36),
-                                             ("site_blower2_design.yaml", 22500, 54)])
+                                             ("site_blower2_design.yaml", 22500, 54),
+                                             ("site_blower2_existing.yaml", 22500, 54)])
 def test_examples_run_and_export(name, cfm, carts, tmp_path):
     res = design_from_config(load_config(EXAMPLES / name))
     assert res["total_CFM"] == cfm
@@ -141,3 +142,34 @@ def test_example_design_meets_velocity():
     res = design_from_config(load_config(EXAMPLES / "site_blower1_design.yaml"))
     assert all(h["branch"]["velocity_ok"] for h in res["hoods"])
     assert all(m["velocity_ok"] for m in res["mains"])
+
+
+def test_tree_two_mains_into_collector():
+    cfg = {
+        "hoods": [{"id": "A", "cfm": 1000, "joins": "XA"}, {"id": "B", "cfm": 600, "joins": "YA"},
+                  {"id": "C", "cfm": 400, "joins": "YB"}],
+        "mains": [{"id": "XA", "to": None, "length_m": 20},
+                  {"id": "YA", "to": "YB", "length_m": 5},
+                  {"id": "YB", "to": None, "length_m": 20}],
+    }
+    res = design_from_config(cfg)
+    q = {m["id"]: m["q_CFM"] for m in res["mains"]}
+    assert q == {"XA": 1000, "YA": 600, "YB": 1000}
+    assert res["total_CFM"] == 2000
+    b = next(h for h in res["hoods"] if h["id"] == "B")
+    ya, yb = (next(m for m in res["mains"] if m["id"] == i) for i in ("YA", "YB"))
+    assert b["path_SP_Pa"] == pytest.approx(b["hood_SP_Pa"] + b["branch"]["loss_Pa"]
+                                            + ya["loss_Pa"] + yb["loss_Pa"], abs=0.3)
+
+
+def test_tree_cycle_raises():
+    cfg = {"hoods": [{"id": "A", "cfm": 500, "joins": "M1"}],
+           "mains": [{"id": "M1", "to": "M2", "length_m": 1}, {"id": "M2", "to": "M1", "length_m": 1}]}
+    with pytest.raises(ConfigError):
+        design_from_config(cfg)
+
+
+def test_outlet_parallel_splits_flow():
+    cfg = _simple_cfg(outlet={"parallel": 2, "length_m": 3, "size": {"rect_in": [28, 28]}})
+    res = design_from_config(cfg)
+    assert res["outlet"]["q_CFM"] == 800
